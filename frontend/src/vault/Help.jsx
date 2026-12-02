@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getLocation } from '../lib/location.js';
 import { getContacts } from '../lib/trips.js';
-import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, pretty } from '../lib/numbers.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, HELP_LINE, pretty } from '../lib/numbers.js';
+import Logo from '../ui/Logo.jsx';
 import { PLACES, metres } from '../help/places.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -39,10 +40,23 @@ export default function Help({ s, lang, cryptoKey }) {
 
   return (
     <>
+      {/* 731 first: for when she cannot speak. No one answers; it records and sends. */}
+      <a className="silent-line" href={`tel:${SHORT_CODE}`}>
+        <span className="silent-num"><Icon name="phone" size={22} /> {SHORT_CODE}</span>
+        <span className="row-text">
+          <strong>{s.cantSpeakTitle.replace('{code}', SHORT_CODE)}</strong>
+          <span>{s.sosCodeLine}</span>
+        </span>
+      </a>
+
       <section className="call-card glass">
         <h2>{s.callAndSpeak}</h2>
         <p className="hint call-sub">{s.callAndSpeakSub}</p>
         <div className="call-grid">
+          <a className="call-tile mela" href={`tel:${HELP_LINE}`}>
+            <span className="call-ico"><Logo size={26} /></span>
+            <span className="call-text"><span>{s.melaLine}</span><strong>{pretty(HELP_LINE)}</strong></span>
+          </a>
           <a className="call-tile" href={`tel:${GBV_LINE}`}>
             <span className="call-ico"><Icon name="phone" size={20} /></span>
             <span className="call-text"><span>{s.gbvFull}</span><strong>{GBV_LINE} <em>{s.tollFree}</em></strong></span>
@@ -105,14 +119,6 @@ export default function Help({ s, lang, cryptoKey }) {
         ))}
       </div>
 
-      <section className="code-card glass">
-        <span className="arch"><Icon name="mic" size={26} /></span>
-        <div>
-          <h2>{s.codeTitle.replace('{code}', SHORT_CODE)}</h2>
-          <p className="hint">{s.sosCodeLine}</p>
-          <a className="with-icon call-code" href={`tel:${SHORT_CODE}`}><Icon name="phone" size={18} /> {s.callCode.replace('{code}', SHORT_CODE)}</a>
-        </div>
-      </section>
     </>
   );
 }

@@ -329,6 +329,7 @@ const en = {
   withPerson: ", meeting {person}",
   whereUnknown: "not known",
   serverUnreachable: "Not protected yet: can't reach Mela's server. Retrying…",
+  melaLine: "Mela 24-hour line",
 };
 
 const am = {
@@ -659,6 +660,7 @@ const am = {
   withPerson: "፣ ከ{person} ጋር",
   whereUnknown: "አይታወቅም",
   serverUnreachable: "ገና አልተጠበቁም፦ የመላ ሰርቨር ሊገኝ አልቻለም። እንደገና እየሞከረ ነው…",
+  melaLine: "የመላ የ24 ሰዓት መስመር",
 };
 
 const om = {
@@ -989,6 +991,7 @@ const om = {
   withPerson: ", {person} waliin",
   whereUnknown: "hin beekamu",
   serverUnreachable: "Ammaaf hin eegamne: sarvara Mela argachuu hin dandeenye. Irra deebi'ee yaalaa jira…",
+  melaLine: "Sarara sa'aatii 24 Mela",
 };
 
 const ti = {
@@ -1319,6 +1322,7 @@ const ti = {
   withPerson: "፣ ምስ {person}",
   whereUnknown: "ኣይፍለጥን",
   serverUnreachable: "ገና ኣይተሓለኹምን፦ ሰርቨር መላ ክረክብ ኣይከኣለን። ደጊሙ ይፍትን ኣሎ…",
+  melaLine: "ናይ 24 ሰዓት መስመር መላ",
 };
 
 export const LANGS = { en, am, om, ti };
