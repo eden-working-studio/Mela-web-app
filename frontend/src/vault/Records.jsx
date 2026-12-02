@@ -275,7 +275,6 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
           id={viewing}
           onMove={setViewing}
           onClose={() => setViewing(null)}
-          onDelete={setDeleting}
         />
       )}
     </>
@@ -299,7 +298,8 @@ function TileFace({ item }) {
 }
 
 // Full-screen viewer with previous / next (buttons, arrow keys).
-function Viewer({ s, lang, items, id, onMove, onClose, onDelete }) {
+// (Deleting is done with the trash icon on each file, not here.)
+function Viewer({ s, lang, items, id, onMove, onClose }) {
   const i = items.findIndex((x) => x.id === id);
   const item = items[i];
   const prev = items[i - 1];
@@ -332,9 +332,6 @@ function Viewer({ s, lang, items, id, onMove, onClose, onDelete }) {
           <Icon name="chevron" size={22} className="flip" />
         </button>
         <span className="viewer-count">{i + 1} / {items.length}</span>
-        <button type="button" className="danger with-icon" onClick={() => onDelete(item.id)}>
-          <Icon name="trash" size={18} /> {s.delete}
-        </button>
         <button type="button" className="round" aria-label={s.next} disabled={!next} onClick={() => onMove(next.id)}>
           <Icon name="chevron" size={22} />
         </button>
@@ -362,7 +359,11 @@ function ItemBody({ item, s, lang, showSeal }) {
         {item.imported && <div><dt><Icon name="image" size={18} /></dt><dd>{s.importedNote.replace('{date}', formatDate(item.imported, lang))}</dd></div>}
         <div>
           <dt><Icon name="pin" size={18} /></dt>
-          <dd>{item.location ? `${item.location.lat.toFixed(5)}, ${item.location.lng.toFixed(5)} (±${item.location.accuracy} m)` : s.noLocation}</dd>
+          <dd>
+            {item.location
+              ? `${item.location.lat.toFixed(5)}, ${item.location.lng.toFixed(5)} (${item.location.accuracy > 1000 ? s.approxPlace : `±${item.location.accuracy} m`})`
+              : s.noLocation}
+          </dd>
         </div>
         <div>
           <dt><Icon name="shield" size={18} /></dt>

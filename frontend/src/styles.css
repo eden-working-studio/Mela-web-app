@@ -318,10 +318,15 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .tab.on .icon { background: var(--glow); color: var(--ember); }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 15;
-  transform: translateX(-50%);
-  background: var(--ink); color: var(--white); padding: 10px 20px; border-radius: 999px; font-weight: 700;
+  /* Messages ("Saved", "Deleted"…) appear in the middle of the screen, above everything. */
+  position: fixed; left: 50%; top: 50%; z-index: 70;
+  transform: translate(-50%, -50%);
+  width: max-content; max-width: min(86vw, 420px); padding: 14px 22px; border-radius: 20px;
+  background: var(--ink); color: var(--white); font-weight: 700; text-align: center; line-height: 1.4;
+  box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.45);
+  animation: toast-in 0.2s ease-out;
 }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.94); } to { opacity: 1; transform: translate(-50%, -50%); } }
 
 /* ---------- Capture screens (dark, like a camera viewfinder) ---------- */
 .overlay {
@@ -379,7 +384,6 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
   .tab.on, .tab.on:hover { background: var(--glow); }
   .tab.on .icon { background: none; }
 
-  .toast { left: calc(50% + 124px); bottom: 32px; }
 
   /* Things that read better narrow, even on a big screen */
   .group, .tip, .narrow { max-width: 620px; }
@@ -722,9 +726,9 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .thanks-head h2 { font-size: 18px; margin: 0 0 4px; }
 .thanks-head .hint { margin: 0; }
 .thanks-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--good); color: var(--white); }
-.thanks-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.thanks-actions .link { padding: 0; text-align: left; }
-.thanks-actions .primary { margin-left: auto; min-width: 120px; }
+.thanks-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; text-align: center; }
+.thanks-actions .link { padding: 0 8px; text-align: center; line-height: 1.4; }
+.thanks-actions .primary { min-width: 160px; }
 .thanks-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-line); }
 
 /* Report card on Home (glass sheet) */
@@ -930,7 +934,6 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 }
 .tab { min-height: 58px; border-radius: 22px; }
 .tab.on .icon { background: rgba(242, 157, 56, 0.18); }
-.toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 900px) {
   /* Glass menu on the left */
@@ -944,7 +947,6 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
   .tab { min-height: 52px; border-radius: 999px; }
   .tab.on, .tab.on:hover { background: var(--glass-strong); box-shadow: var(--glass-shadow); }
   .tab.on .icon { background: none; }
-  .toast { bottom: 32px; }
   .capture-grid { gap: 16px; }
   .cap-arch { width: 76px; height: 88px; }
   .gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
