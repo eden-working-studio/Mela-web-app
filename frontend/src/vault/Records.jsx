@@ -7,6 +7,7 @@ import { send } from '../lib/outbox.js';
 import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
+import { SosButton } from '../ui/SosButton.jsx';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -54,7 +55,8 @@ function useObjectUrl(blob) {
 
 // Records tab (FR-2): capture evidence, "Keep this?", and a gallery of kept files.
 // Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
-export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy }) {
+// This is also the home screen: SOS first, then free legal help, then capture and files.
+export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos, onReport }) {
   const [pending, setPending] = useState(null); // just captured, not yet kept
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [filter, setFilter] = useState('all');
@@ -111,6 +113,17 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
   return (
     <>
+      <SosButton s={s} onTrigger={onSos} />
+
+      <section className="legal-card glass">
+        <span className="arch"><Icon name="scale" size={28} /></span>
+        <div>
+          <h2>{s.homeReportTitle}</h2>
+          <p className="hint">{s.homeReportText}</p>
+          <button type="button" className="primary with-icon" onClick={onReport}><Icon name="send" size={18} /> {s.homeReportBtn}</button>
+        </div>
+      </section>
+
       <section className="capture-panel" aria-label={s.captureTitle}>
         <p className="capture-title">{s.captureTitle}</p>
         <div className="capture-grid">

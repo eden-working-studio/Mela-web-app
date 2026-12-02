@@ -12,8 +12,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 // Report tab (FR-3): she chooses who gets it, what is attached, and how to be contacted safely.
 // Step 1 form → step 2 review → send. Nothing leaves the phone before she confirms.
-export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
-  const [form, setForm] = useState(EMPTY);
+// `preset`: receivers chosen before she arrives here (the home screen's "Report to EWLA").
+export default function Report({ s, lang, cryptoKey, decoy, flash, items, preset }) {
+  const [form, setForm] = useState(() => (preset ? { ...EMPTY, receivers: preset } : EMPTY));
   const [step, setStep] = useState('form'); // form | review
   const [error, setError] = useState('');
   const [reports, setReports] = useState([]);

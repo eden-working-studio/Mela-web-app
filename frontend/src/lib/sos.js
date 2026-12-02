@@ -1,0 +1,77 @@
+// SOS: she holds the SOS button for 3 seconds. Mela at once:
+//   1. sends a silent alert with her location to the police and EWLA (queued if offline),
+//   2. goes back to the calculator, so anyone watching sees only a calculator,
+//   3. records sound for 3 minutes in the background,
+//   4. then saves the recording ENCRYPTED in her records and sends it as a report to
+//      the police and EWLA by itself.
+// This module lives outside the screens, so locking the app does not stop the recording.
+// It keeps its own copy of her key only until the recording is saved, then forgets it.
+// Honest limits: the browser still shows its own microphone sign, and some phones pause
+// the microphone when the screen is switched off.
+import { makeItem, keep } from './evidence.js';
+import { createReport, flushReports } from './reports.js';
+import { getLocation } from './location.js';
+import { getMeta } from './db.js';
+import { send } from './outbox.js';
+
+export const SOS_MS = 3 * 60_000;
+const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+
+let state = null; // { endsAt, stop } while recording
+const listeners = new Set();
+const notify = () => listeners.forEach((fn) => fn(state ? { endsAt: state.endsAt } : null));
+
+// The screens subscribe to show "Recording for help: 2:10 left".
+export function onSosChange(fn) {
+  listeners.add(fn);
+  fn(state ? { endsAt: state.endsAt } : null);
+  return () => listeners.delete(fn);
+}
+
+export async function startSos(key, { decoy = false } = {}) {
+  if (state) return; // already running
+  const location = await getLocation(3000);
+  // 1. Silent alert straight away: help is on the way even before the recording ends.
+  send('/api/alerts', { source: 'sos', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    return; // no microphone permission: the alert above was still sent
+  }
+  const mimeType = MIMES.find((m) => window.MediaRecorder?.isTypeSupported?.(m));
+  const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    clearTimeout(timer);
+    state = null;
+    notify();
+    if (decoy || !key) return; // emergency-PIN mode keeps nothing on the phone; the alert went out
+    // 4. Save encrypted, then send to police + EWLA.
+    const item = await makeItem({ type: 'audio', blob: new Blob(chunks, { type: rec.mimeType || mimeType }) });
+    await keep(key, item);
+    await createReport(key, {
+      receivers: ['police', 'ewla'],
+      description: 'SOS: automatic recording',
+      items: [item],
+      contact: { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' },
+    });
+    await flushReports(key); // sent now if online; otherwise the next time she opens Mela
+    key = null; // forget the key
+  };
+
+  // Dev only: shorten the recording for testing (window.__melaSosMs = 5000).
+  const ms = (import.meta.env?.DEV && window.__melaSosMs) || SOS_MS;
+  rec.start(1000);
+  const timer = setTimeout(() => rec.state !== 'inactive' && rec.stop(), ms);
+  state = { endsAt: Date.now() + ms, stop: () => rec.state !== 'inactive' && rec.stop() };
+  notify();
+}
+
+// "Stop and send" when she opens Mela again before the 3 minutes are over.
+export function stopSos() {
+  state?.stop();
+}

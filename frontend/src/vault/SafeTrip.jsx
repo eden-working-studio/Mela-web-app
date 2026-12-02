@@ -11,7 +11,7 @@ const cleanPhone = (p) => p.replace(/\s/g, '');
 
 // Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not check in
 // with her PIN in time, the SERVER alerts her contacts and the police with her last location.
-export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
+export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
   const [trip, setTrip] = useState(null);
   const [contacts, setContacts] = useState([]);
 
@@ -51,18 +51,19 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
       />
     );
   }
-  return <TripForm s={s} draft={draft} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash} />;
+  return <TripForm s={s} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash} />;
 }
 
-// From the Navigate tab the walk time arrives in minutes: use the shortest choice that covers it.
-const pickDuration = (m) => DURATIONS.find((d) => d >= m) ?? DURATIONS.at(-1);
+// Custom time: up to 3 days in hours, or up to 14 days (a long trip, a stay somewhere).
+const CUSTOM_MAX = { hours: 72, days: 14 };
 
-// `draft` comes from the Navigate tab: { place, note, minutes } for the route she chose.
-function TripForm({ s, draft, contacts, onContacts, onStart, flash }) {
-  const [mode, setMode] = useState(draft ? 'place' : 'car');
-  const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: draft?.place ?? '', person: '', note: draft?.note ?? '' });
+function TripForm({ s, contacts, onContacts, onStart, flash }) {
+  const [mode, setMode] = useState('car');
+  const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: '', person: '', note: '' });
   const [chosen, setChosen] = useState(() => contacts.map((c) => c.phone)); // contact phones
-  const [minutes, setMinutes] = useState(draft ? pickDuration(draft.minutes) : 60);
+  const [minutes, setMinutes] = useState(60); // or 'custom'
+  const [customN, setCustomN] = useState('');
+  const [customUnit, setCustomUnit] = useState('hours');
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [error, setError] = useState('');
@@ -99,11 +100,17 @@ function TripForm({ s, draft, contacts, onContacts, onStart, flash }) {
       if (!selected.some((c) => c.phone === added.phone)) selected = [...selected, added];
     }
     if (selected.length === 0) return setError(s.needContact);
+    let mins = minutes;
+    if (minutes === 'custom') {
+      const n = Number(customN);
+      if (!Number.isInteger(n) || n < 1 || n > CUSTOM_MAX[customUnit]) return setError(s.needCustom);
+      mins = n * (customUnit === 'days' ? 24 * 60 : 60);
+    }
     setError('');
     const details = mode === 'car'
       ? { mode, plate: f.plate.trim(), colour: f.colour.trim(), vehicleType: f.vehicleType, note: f.note.trim() }
       : { mode, place: f.place.trim(), person: f.person.trim(), note: f.note.trim() };
-    onStart({ ...details, contacts: selected, minutes });
+    onStart({ ...details, contacts: selected, minutes: mins });
     return undefined;
   }
 
@@ -205,7 +212,29 @@ function TripForm({ s, draft, contacts, onContacts, onStart, flash }) {
                   {{ 30: s.m30, 60: s.h1, 120: s.h2, 180: s.h3 }[m]}
                 </button>
               ))}
+              <button type="button" role="radio" aria-checked={minutes === 'custom'} className={minutes === 'custom' ? 'dur on' : 'dur'} onClick={() => setMinutes('custom')}>
+                {s.customDur}
+              </button>
             </div>
+            {minutes === 'custom' && (
+              <div className="custom-time">
+                <input
+                  aria-label={s.customDur}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={CUSTOM_MAX[customUnit]}
+                  value={customN}
+                  onChange={(e) => setCustomN(e.target.value.replace(/\D/g, ''))}
+                  autoFocus
+                />
+                <div className="segmented" role="radiogroup">
+                  {[['hours', s.hoursUnit], ['days', s.daysUnit]].map(([u, label]) => (
+                    <button key={u} type="button" role="radio" aria-checked={customUnit === u} className={customUnit === u ? 'on' : ''} onClick={() => setCustomUnit(u)}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
           </fieldset>
 
           {error && <p className="error" role="alert">{error}</p>}
@@ -260,7 +289,9 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       <p className="trip-title">{s.tripActive}</p>
       <div className={overdue ? 'timer-ring late' : 'timer-ring'} style={{ '--p': share }}>
         <div>
-          <p className="countdown" aria-label={s.timeLeft}>{overdue ? '00:00' : `${hh ? `${hh}:` : ''}${mm}:${ss}`}</p>
+          <p className="countdown" aria-label={s.timeLeft}>
+            {overdue ? '00:00' : hh >= 24 ? `${Math.floor(hh / 24)} d ${String(hh % 24).padStart(2, '0')}:${mm}` : `${hh ? `${hh}:` : ''}${mm}:${ss}`}
+          </p>
           <p className="hint">{s.timeLeft}</p>
         </div>
       </div>

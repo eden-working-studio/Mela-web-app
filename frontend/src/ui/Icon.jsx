@@ -23,6 +23,7 @@ const PATHS = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   wait: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></>,
   user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
+  home: <><path d="M4 11 12 4l8 7" /><path d="M6.5 9.5V20h11V9.5" /><path d="M10 20v-5.5a2 2 0 0 1 4 0V20" /></>,
   turn: <><path d="M7 20v-7a4 4 0 0 1 4-4h8" /><path d="m15 5 4 4-4 4" /></>,
   slight: <><path d="M9 20v-6.5L17 5.5" /><path d="M11 5h6.5v6.5" /></>,
   sharp: <><path d="M7 4v9a4 4 0 0 0 7.5 2L18 9" /><path d="M12 9h6v6" /></>,

@@ -5,6 +5,8 @@ import Icon from '../ui/Icon.jsx';
 
 // TODO(team): replace with the real demo number (the SIM in the auto-answering phone/modem).
 export const HELP_LINE = '+251900000000';
+// TODO(team): the short code that answers silently and records (SRS: silent call line).
+export const SHORT_CODE = '731';
 
 // Help tab: one-tap calls, the silent help line (FR-4.8), and 72-hour guidance (FR-3.15).
 export default function Help({ s, decoy }) {
@@ -45,6 +47,15 @@ export default function Help({ s, decoy }) {
         </li>
       </ul>
       </div>
+
+      <section className="code-card glass">
+        <span className="arch"><Icon name="phone" size={26} /></span>
+        <div>
+          <h2>{s.codeTitle.replace('{code}', SHORT_CODE)}</h2>
+          <p className="hint">{s.codeText.replace('{code}', SHORT_CODE)}</p>
+          <a className="with-icon call-code" href={`tel:${SHORT_CODE}`}><Icon name="phone" size={18} /> {s.callCode.replace('{code}', SHORT_CODE)}</a>
+        </div>
+      </section>
 
       <section className="card info">
         <h2>{s.in72}</h2>

@@ -3,7 +3,6 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import area from '../route/demoArea.js';
 import { scoreRoutes, reasonsFor, distanceToPath, isOpenAt } from '../route/score.js';
-import { getContacts, getTrip, startTrip } from '../lib/trips.js';
 import Icon from '../ui/Icon.jsx';
 import Navigator from './Navigator.jsx';
 
@@ -18,12 +17,11 @@ const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '')
 const level = (score) => (score >= 70 ? 'high' : score >= 45 ? 'mid' : 'low');
 
 // Route tab: compare walking routes and see which one is safer at the time she leaves, and why.
-// Navigate: she picks a route, taps Navigate, and is asked each time whether to also start a
-// check-in for the walk. Then turn-by-turn directions run inside Mela.
-export default function Route({ s, lang, cryptoKey, decoy, flash, onCheckIn, onKeepAwake }) {
+// Navigate: she picks a route and taps Navigate: turn-by-turn directions inside Mela.
+// Navigate works on its own (Check-in is a separate tab).
+export default function Route({ s, lang, onKeepAwake }) {
   const [leave, setLeave] = useState('now');
-  const [asking, setAsking] = useState(false);
-  const [nav, setNav] = useState(null); // { routeId, checkIn }
+  const [nav, setNav] = useState(null); // id of the route she is navigating
   const [chosen, setChosen] = useState(null);
   const hour = LEAVE_HOUR[leave] ?? new Date().getHours();
   const routes = useMemo(() => scoreRoutes(area, hour), [hour]);
@@ -33,7 +31,6 @@ export default function Route({ s, lang, cryptoKey, decoy, flash, onCheckIn, onK
   const name = (p) => p.name[lang] ?? (lang === 'ti' ? p.name.am : p.name.en);
   const from = name(area.from);
   const to = name(area.to);
-  const checkMinutes = selected.minutes + 15;
 
   // While navigating she may not touch the screen for minutes: pause the 60 s idle lock.
   // (The 3-minute PIN check, screen-off, Back, shake and ✕ still lock as usual.)
@@ -42,35 +39,13 @@ export default function Route({ s, lang, cryptoKey, decoy, flash, onCheckIn, onK
     return () => onKeepAwake?.(false);
   }, [nav, onKeepAwake]);
 
-  async function tapNavigate() {
-    if (decoy) return setAsking(true);
-    const active = await getTrip(cryptoKey);
-    if (active) return setNav({ routeId: selected.id, checkIn: true }); // a check-in is already running
-    setAsking(true);
-  }
-
-  async function startWithCheckIn() {
-    setAsking(false);
-    const draft = { place: to, note: fill(s.via, { name: selected.via }), minutes: checkMinutes };
-    if (decoy) return setNav({ routeId: selected.id, checkIn: true });
-    const contacts = await getContacts(cryptoKey);
-    if (contacts.length === 0) {
-      flash(s.needContactFirst);
-      return onCheckIn(draft); // Check-in tab, filled in; she adds a contact and starts there
-    }
-    await startTrip(cryptoKey, { mode: 'place', place: draft.place, person: '', note: draft.note, contacts, minutes: checkMinutes });
-    setNav({ routeId: selected.id, checkIn: true });
-  }
-
   if (nav) {
     return (
       <Navigator
         s={s}
-        route={routes.find((r) => r.id === nav.routeId)}
+        route={routes.find((r) => r.id === nav)}
         to={to}
-        checkIn={nav.checkIn}
         onEnd={() => setNav(null)}
-        onCheckInNow={() => { setNav(null); onCheckIn(null); }}
       />
     );
   }
@@ -147,26 +122,13 @@ export default function Route({ s, lang, cryptoKey, decoy, flash, onCheckIn, onK
         <button
           type="button"
           className="primary wide-btn with-icon"
-          onClick={tapNavigate}
+          onClick={() => setNav(selected.id)}
         >
           <Icon name="navigate" size={20} /> {s.navigate}
         </button>
         <p className="hint demo-note">{s.demoArea}</p>
       </div>
 
-      {asking && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="nav-ask">
-          <div className="sheet glass">
-            <span className="arch sheet-arch"><Icon name="shield" size={30} /></span>
-            <h2 id="nav-ask">{s.navAskTitle}</h2>
-            <p className="hint">{fill(s.navAskText, { n: checkMinutes })}</p>
-            <div className="row">
-              <button type="button" onClick={() => { setAsking(false); setNav({ routeId: selected.id, checkIn: false }); }}>{s.navOnly}</button>
-              <button type="button" className="primary" onClick={startWithCheckIn}>{s.navWithCheckIn}</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

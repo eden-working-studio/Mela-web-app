@@ -9,11 +9,13 @@ import SafeTrip from './SafeTrip.jsx';
 import Help from './Help.jsx';
 import Route from './Route.jsx';
 import Relock from './Relock.jsx';
+import { SosBanner } from '../ui/SosButton.jsx';
+import { startSos } from '../lib/sos.js';
 
 const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
 const TABS = [
-  { id: 'records', icon: 'records', label: 'tabRecords', title: 'vaultTitle' },
+  { id: 'records', icon: 'home', label: 'tabHome', title: 'vaultTitle' },
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
   { id: 'route', icon: 'route', label: 'tabRoute', title: 'routeTitle' },
   { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
@@ -30,7 +32,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
-  const [tripDraft, setTripDraft] = useState(null); // filled in from the Route tab
   // Files stay hidden until she types her PIN again. Forgotten when she leaves (Vault unmounts).
   const [filesUnlocked, setFilesUnlocked] = useState(false);
   // PIN check in the middle: if someone else picks up the phone, they meet the PIN, not her data.
@@ -70,6 +71,15 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   }
 
   const current = TABS.find((x) => x.id === tab);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? s.greetMorning : hour < 18 ? s.greetAfternoon : s.greetEvening;
+  const [reportPreset, setReportPreset] = useState(null);
+
+  // SOS: start the secret recording, then straight back to the calculator.
+  function sos() {
+    startSos(cryptoKey, { decoy });
+    onExit();
+  }
   const shared = { s, lang, cryptoKey, decoy, flash };
 
   return (
@@ -77,7 +87,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       <main className="panel">
         <header className="bar">
           <div>
-            <h1>{s[current.title]}</h1>
+            <h1>{tab === 'records' ? greeting : s[current.title]}</h1>
             {tab === 'records' && (
               <p className="sub">
                 <Icon name="lock" size={16} /> {s.lockedWithPin}
@@ -127,11 +137,14 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           </section>
         )}
 
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} />}
-        {tab === 'report' && <Report {...shared} items={items} />}
-        {tab === 'route' && <Route {...shared} onKeepAwake={onKeepAwake} onCheckIn={(d) => { setTripDraft(d); setTab('trip'); }} />}
-        {tab === 'trip' && <SafeTrip {...shared} draft={tripDraft} />}
+        <SosBanner s={s} />
+        <div key={tab} className="screen-in">
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} onSos={sos} onReport={() => { setReportPreset(['ewla']); setTab('report'); }} />}
+        {tab === 'report' && <Report {...shared} items={items} preset={reportPreset} />}
+        {tab === 'route' && <Route {...shared} onKeepAwake={onKeepAwake} />}
+        {tab === 'trip' && <SafeTrip {...shared} />}
         {tab === 'help' && <Help {...shared} />}
+        </div>
       </main>
 
       <nav className="tabs" aria-label="Mela">
@@ -144,7 +157,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             onClick={() => {
               setTab(x.id);
               setShowSettings(false);
-              setTripDraft(null);
+              setReportPreset(null);
               if (x.id !== 'records') setFilesUnlocked(false); // leaving Records hides the files again
             }}
           >

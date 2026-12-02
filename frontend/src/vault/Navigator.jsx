@@ -23,7 +23,7 @@ function TurnIcon({ turn, size = 34 }) {
 
 // Full-screen walking navigation along the chosen route, inside Mela (no Google history).
 // Follows her GPS; away from the demo area, "Demo walk" moves the dot along the route.
-export default function Navigator({ s, route, to, checkIn, onEnd, onCheckInNow }) {
+export default function Navigator({ s, route, to, onEnd }) {
   const cum = useMemo(() => cumulative(route.path), [route]);
   const [pos, setPos] = useState(null);
   const [demo, setDemo] = useState(false);
@@ -102,12 +102,9 @@ export default function Navigator({ s, route, to, checkIn, onEnd, onCheckInNow }
         {p && !p.arrived && (
           <p className="nav-left">{fill(s.navLeft, { min: p.minutesLeft, dist: distance(p.left) })}</p>
         )}
-        {checkIn && <p className="status ok"><Icon name="shield" size={18} />{s.checkInOn}</p>}
         <div className="row">
           {p?.arrived ? (
-            checkIn
-              ? <button type="button" className="primary" onClick={onCheckInNow}>{s.checkInNow}</button>
-              : <button type="button" className="primary" onClick={onEnd}>{s.done}</button>
+            <button type="button" className="primary" onClick={onEnd}>{s.done}</button>
           ) : (
             <>
               {!demo && <button type="button" className="with-icon" onClick={() => setDemo(true)}><Icon name="navigate" size={18} /> {s.demoWalk}</button>}
