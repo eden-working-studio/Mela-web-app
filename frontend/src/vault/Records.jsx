@@ -18,6 +18,7 @@ const CAPTURE = [
   { kind: 'video', icon: 'video', label: 'video' },
   { kind: 'note', icon: 'note', label: 'note' },
 ];
+const FOLDER_ICON = { all: 'records', photo: 'camera', video: 'video', audio: 'mic', note: 'note' };
 const FILTERS = [
   { id: 'all', label: 'filterAll' },
   { id: 'photo', label: 'filterPhotos' },
@@ -57,8 +58,8 @@ function useObjectUrl(blob) {
 // This is also the home screen: SOS first, then free legal help, then capture and files.
 export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos }) {
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
-  const [filter, setFilter] = useState('all');
-  const [asking, setAsking] = useState(null); // id she tapped while files were locked
+  const [folder, setFolder] = useState(null); // open folder: 'all' | 'photo' | 'video' | 'audio' | 'note'
+  const [asking, setAsking] = useState(null); // { folder } or { item } she tapped while files were locked
   const [viewing, setViewing] = useState(null); // id open in the viewer
   const [deleting, setDeleting] = useState(null); // id waiting for the PIN before it is deleted
   const [reporting, setReporting] = useState(false); // the glass report card is open
@@ -116,7 +117,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
   if (capture === 'note') return <NoteCapture s={s} onDone={(txt) => captured('note', txt)} onCancel={() => setCapture(null)} />;
 
   const count = (type) => (type === 'all' ? items.length : items.filter((x) => x.type === type).length);
-  const shown = filter === 'all' ? items : items.filter((x) => x.type === filter);
+  const shown = !folder || folder === 'all' ? items : items.filter((x) => x.type === folder);
 
   // Group by day, newest first.
   const groups = [];
@@ -127,7 +128,9 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
     else groups.push({ label, items: [it] });
   }
 
-  const open = (id) => (unlocked ? setViewing(id) : setAsking(id));
+  // Opening a folder or a file needs the PIN once; then everything stays open until she leaves.
+  const openFolder = (f) => (unlocked ? setFolder(f) : setAsking({ folder: f }));
+  const open = (id) => (unlocked ? setViewing(id) : setAsking({ item: id }));
 
   return (
     <>
@@ -157,57 +160,70 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
       )}
 
       {items.length > 0 && (
-        <>
+        <section aria-labelledby="files-title">
           <div className="files-head">
-            <h2>{s.myFiles}</h2>
+            <h2 id="files-title">{s.myFiles}</h2>
             <span className={unlocked ? 'lock-state open' : 'lock-state'}>
               <Icon name="lock" size={16} /> {unlocked ? s.filesOpen : s.filesHidden}
             </span>
           </div>
-          <div className="filters" role="radiogroup" aria-label={s.myFiles}>
+          {/* Folders instead of every file: Home stays short however many files she keeps. */}
+          <ul className="folders">
             {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={filter === f.id}
-                className={filter === f.id ? 'filter on' : 'filter'}
-                onClick={() => setFilter(f.id)}
-              >
-                {s[f.label]} <span className="count">{count(f.id)}</span>
-              </button>
+              <li key={f.id}>
+                <button type="button" className={f.id === 'all' ? 'folder all' : 'folder'} onClick={() => openFolder(f.id)}>
+                  <span className="folder-ico"><Icon name={FOLDER_ICON[f.id]} size={24} /></span>
+                  <span className="folder-name">{s[f.label]}</span>
+                  <span className="folder-count">{count(f.id)}</span>
+                  <span className="folder-lock" aria-hidden="true"><Icon name="lock" size={14} /></span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
+        </section>
+      )}
 
-          {groups.map((g) => (
-            <section key={g.label} className="day">
-              <h3 className="day-label">{g.label}</h3>
-              <ul className="gallery">
-                {g.items.map((it) => (
-                  <li key={it.id} className="tile-wrap">
-                    <button
-                      type="button"
-                      className={`tile ${it.type}${unlocked ? ' unlocked' : ''}`}
-                      onClick={() => open(it.id)}
-                      aria-label={`${s[TYPE_LABEL[it.type]]}, ${formatDate(it.capturedAt, lang)}`}
-                    >
-                      {unlocked ? <TileFace item={it} /> : <span className="tile-lock"><Logo size={44} /></span>}
-                      <span className="tile-meta">
-                        <Icon name={TYPE_ICON[it.type]} size={15} />
-                        {formatTime(it.capturedAt, lang)}
-                      </span>
-                    </button>
-                    {unlocked && (
-                      <button type="button" className="tile-del" aria-label={`${s.delete}: ${s[TYPE_LABEL[it.type]]}`} onClick={() => setDeleting(it.id)}>
-                        <Icon name="trash" size={16} />
+      {folder && (
+        <div className="folder-view" role="dialog" aria-modal="true" aria-labelledby="folder-title">
+          <header className="folder-bar">
+            <button type="button" className="round" aria-label={s.back} onClick={() => setFolder(null)}>
+              <Icon name="chevron" size={22} className="flip" />
+            </button>
+            <h2 id="folder-title">{s[FILTERS.find((f) => f.id === folder).label]}</h2>
+            <span className="folder-count">{shown.length}</span>
+          </header>
+          <div className="folder-body">
+            {groups.map((g) => (
+              <section key={g.label} className="day">
+                <h3 className="day-label">{g.label}</h3>
+                <ul className="gallery">
+                  {g.items.map((it) => (
+                    <li key={it.id} className="tile-wrap">
+                      <button
+                        type="button"
+                        className={`tile ${it.type}${unlocked ? ' unlocked' : ''}`}
+                        onClick={() => open(it.id)}
+                        aria-label={`${s[TYPE_LABEL[it.type]]}, ${formatDate(it.capturedAt, lang)}`}
+                      >
+                        {unlocked ? <TileFace item={it} /> : <span className="tile-lock"><Logo size={44} /></span>}
+                        <span className="tile-meta">
+                          <Icon name={TYPE_ICON[it.type]} size={15} />
+                          {formatTime(it.capturedAt, lang)}
+                        </span>
                       </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </>
+                      {unlocked && (
+                        <button type="button" className="tile-del" aria-label={`${s.delete}: ${s[TYPE_LABEL[it.type]]}`} onClick={() => setDeleting(it.id)}>
+                          <Icon name="trash" size={16} />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {shown.length === 0 && <p className="hint">{s.noItems}</p>}
+          </div>
+        </div>
       )}
 
       <section className="legal-card glass">
@@ -223,7 +239,12 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
         <PinSheet
           s={s}
           onCancel={() => setAsking(null)}
-          onOk={() => { onUnlock(); setViewing(asking); setAsking(null); }}
+          onOk={() => {
+            onUnlock();
+            if (asking.folder) setFolder(asking.folder);
+            if (asking.item) setViewing(asking.item);
+            setAsking(null);
+          }}
         />
       )}
 
