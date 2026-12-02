@@ -13,8 +13,18 @@ npm install
 npm run dev
 ```
 
-Open the address it prints (for example http://localhost:5173).
-To try it on a phone, connect the phone to the same Wi-Fi and open the "Network" address.
+Open http://localhost:5173 on the laptop.
+
+### On a phone (same Wi-Fi)
+
+```bash
+cd frontend
+npm run dev:phone
+```
+
+Open the **Network** address it prints, starting with **https://** (for example https://192.168.x.x:5173).
+The phone warns "connection is not private" because it is our own test certificate:
+tap **Advanced → Proceed**. HTTPS is required on phones for PIN encryption, camera and microphone.
 
 ## How to open the hidden part
 
