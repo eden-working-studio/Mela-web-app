@@ -2,15 +2,16 @@
 // The secret entry lives in Calculator.jsx so this stays a plain, testable calculator.
 
 export const initialCalc = {
-  display: '0',
+  display: '0', // big number on screen
   acc: null, // stored left operand
-  op: null, // pending operator: + - × ÷
+  op: null, // pending operator: + − × ÷
   fresh: true, // next digit starts a new number
+  last: '', // finished sum shown after "=", e.g. "7 + 7 ="
 };
 
 const MAX_DIGITS = 12;
 
-function format(n) {
+export function format(n) {
   if (!Number.isFinite(n)) return 'Error';
   // Round away floating-point noise (0.1 + 0.2 = 0.30000000000000004).
   const r = Math.round(n * 1e10) / 1e10;
@@ -28,9 +29,15 @@ function compute(a, op, b) {
   }
 }
 
+// The small line above the big number, like a phone calculator: "7 + 7", or "7 + 7 =" after equals.
+export function expression(s) {
+  if (s.op != null && s.acc != null) return `${format(s.acc)} ${s.op}${s.fresh ? '' : ` ${s.display}`}`;
+  return s.last;
+}
+
 export function pressDigit(s, d) {
   if (s.display === 'Error') s = initialCalc;
-  if (s.fresh) return { ...s, display: d === '.' ? '0.' : d, fresh: false };
+  if (s.fresh) return { ...s, display: d === '.' ? '0.' : d, fresh: false, last: '' };
   if (d === '.' && s.display.includes('.')) return s;
   if (s.display.replace(/[-.]/g, '').length >= MAX_DIGITS) return s;
   const display = s.display === '0' && d !== '.' ? d : s.display + d;
@@ -43,15 +50,19 @@ export function pressOp(s, op) {
   // Chain operations: 2 + 3 + → shows 5
   if (s.op && !s.fresh) {
     const result = compute(s.acc, s.op, cur);
-    return { display: format(result), acc: result, op, fresh: true };
+    return { display: format(result), acc: result, op, fresh: true, last: '' };
   }
-  return { ...s, acc: cur, op, fresh: true };
+  return { ...s, acc: cur, op, fresh: true, last: '' };
 }
 
 export function pressEquals(s) {
   if (s.op == null || s.acc == null) return { ...s, fresh: true };
-  const result = compute(s.acc, s.op, parseFloat(s.display));
-  return { display: format(result), acc: null, op: null, fresh: true };
+  const b = parseFloat(s.display);
+  const result = compute(s.acc, s.op, b);
+  return {
+    display: format(result), acc: null, op: null, fresh: true,
+    last: `${format(s.acc)} ${s.op} ${format(b)} =`,
+  };
 }
 
 export function pressPercent(s) {

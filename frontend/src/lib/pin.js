@@ -23,7 +23,12 @@ export async function setupPins(pin, duressPin) {
   return key;
 }
 
+// Development (`npm run dev`) has no lockout, so wrong PINs while testing never block the team.
+// The real app (`npm run build`) keeps it: 5 wrong PINs → hidden entry blocked for 5 minutes.
+const LOCKOUT_ON = !import.meta.env?.DEV;
+
 export async function isLockedOut() {
+  if (!LOCKOUT_ON) return false;
   const f = (await getMeta('fails')) || { count: 0, until: 0 };
   return Date.now() < f.until;
 }
