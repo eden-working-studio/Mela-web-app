@@ -9,8 +9,9 @@ import SafeTrip from './SafeTrip.jsx';
 import Help from './Help.jsx';
 import Route from './Route.jsx';
 import Relock from './Relock.jsx';
+import PinSheet from '../ui/PinSheet.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
-import { startSos } from '../lib/sos.js';
+import { startSos, onSosSaved } from '../lib/sos.js';
 
 const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
@@ -55,8 +56,10 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
 
   useEffect(() => {
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
-    if (cryptoKey) loadAll(cryptoKey).then(setItems);
-    return () => setItems([]);
+    if (!cryptoKey) return undefined;
+    loadAll(cryptoKey).then(setItems);
+    const off = onSosSaved(() => loadAll(cryptoKey).then(setItems)); // SOS recording finished
+    return () => { off(); setItems([]); };
   }, [cryptoKey]);
 
   function flash(msg) {
@@ -64,8 +67,9 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     setTimeout(() => setToast(''), 2200);
   }
 
+  // Delete everything: only after her PIN, so nobody else can destroy her evidence.
+  const [wiping, setWiping] = useState(false);
   async function wipe() {
-    if (!window.confirm(s.wipeConfirm)) return;
     if (!decoy) await wipeAll();
     onExit();
   }
@@ -133,7 +137,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
               {s.locationConsent}
             </label>
             <p className="hint">{s.quickExitTip}</p>
-            <button type="button" className="danger" onClick={wipe}>{s.wipe}</button>
+            <p className="hint">{s.wipeHint}</p>
+            <button type="button" className="danger" onClick={() => setWiping(true)}>{s.wipe}</button>
           </section>
         )}
 
@@ -168,6 +173,10 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       </nav>
 
       {toast && <p className="toast" role="status">{toast}</p>}
+
+      {wiping && (
+        <PinSheet s={s} title={s.wipePinTitle} text={s.wipeConfirm} okLabel={s.wipe} danger onCancel={() => setWiping(false)} onOk={wipe} />
+      )}
 
       {relock && (
         <Relock

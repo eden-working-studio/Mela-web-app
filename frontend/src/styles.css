@@ -157,7 +157,7 @@ h2 { font-size: 17px; font-weight: 700; margin: 0 0 8px; }
 .empty p { max-width: 30ch; }
 
 /* ---------- Buttons ---------- */
-.primary, .row button, .danger, .with-icon, fieldset > button {
+.primary, .row button, .stack button, .danger, .with-icon, fieldset > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 52px; padding: 12px 22px;
   border-radius: 999px; border: 1px solid var(--line);
@@ -635,7 +635,8 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
    Home: SOS, free legal help, short code
    ========================================================================== */
 @property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-.sos-card { display: flex; align-items: center; gap: 20px; padding: 20px; margin-bottom: 18px; border-radius: 28px; }
+.sos-card { padding: 20px; margin-bottom: 22px; border-radius: 28px; }
+.sos-top { display: flex; align-items: center; gap: 20px; }
 .sos-hold {
   position: relative; flex: none; display: grid; place-items: center;
   width: 104px; height: 104px; border: 0; border-radius: 50%;
@@ -677,6 +678,60 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .sos-banner button { margin-left: auto; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 999px; background: var(--white); color: var(--ink); font-weight: 700; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a52; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
+
+
+/* Emergency: silent short code + call-and-speak */
+.silent-call {
+  display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 16px;
+  border-radius: 20px; background: rgba(28, 27, 26, 0.9); color: var(--white); text-decoration: none;
+}
+.silent-call .row-text span { color: rgba(255, 255, 255, 0.75); font-size: 14px; }
+.silent-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #c62828; }
+.call-label { margin: 16px 4px 8px; font-weight: 700; font-size: 15px; color: var(--stone); }
+.call-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.call-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 16px 6px 12px;
+  border-radius: 999px; border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, 0.85);
+  color: var(--ink); font-weight: 700; text-decoration: none;
+}
+.call-chip .icon { color: var(--ember); }
+.mini-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--white); font-size: 13px; }
+
+/* Delete button on an open file tile */
+.tile-wrap { position: relative; }
+.tile-del {
+  position: absolute; top: 6px; left: 6px; display: grid; place-items: center;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85); color: var(--danger);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+
+/* Report: tap-to-choose rows (who gets it, which files) */
+.pick-list { display: grid; gap: 8px; }
+.pick {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px;
+  border-radius: 18px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.6); text-align: left;
+}
+.pick.on { border: 2px solid var(--flame); padding: 7px 11px; background: rgba(255, 241, 222, 0.8); }
+.pick.on .tick { background: var(--ember); border-color: var(--ember); color: var(--white); }
+
+/* Report: thank-you + optional contact */
+.thanks { text-align: center; padding: 28px 22px; }
+.thanks-mark { display: inline-grid; place-items: center; width: 68px; height: 68px; margin-bottom: 10px; border-radius: 50%; background: var(--good); color: var(--white); }
+.thanks h2 { font-size: 22px; }
+.thanks-form { text-align: left; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--glass-line); }
+.thanks-form h3 { margin: 0; font-size: 18px; }
+
+/* Sheets with a list of choices */
+.stack { display: grid; gap: 10px; margin-top: 14px; }
+.stack button { width: 100%; }
+.rec-big { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; background: rgba(198, 40, 40, 0.12); }
+.rec-big .rec-dot { width: 18px; height: 18px; }
+
+/* Setup: remember your PIN */
+.pin-tip { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-md); background: rgba(255, 241, 222, 0.9); }
+.pin-tip .icon { color: var(--ember); margin-top: 2px; }
+.pin-tip p { margin: 0; font-size: 15px; }
 
 /* ==========================================================================
    Motion: one gentle movement when something new appears; nothing moves by itself.
@@ -728,7 +783,7 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 }
 .form input:focus, .form select:focus, .form textarea:focus { background: var(--white); }
 .note { background: rgba(255, 255, 255, 0.7); }
-.round, .ghost, .row button:not(.primary), .with-icon:not(.danger):not(.primary), fieldset > button:not(.primary), .chip:not(.on), .danger {
+.round, .ghost, .row button:not(.primary), .stack button:not(.primary):not(.danger), .with-icon:not(.danger):not(.primary), fieldset > button:not(.primary), .chip:not(.on), .danger {
   background: var(--glass-strong); border-color: var(--glass-edge);
 }
 .danger { border-color: #f0cccc; }

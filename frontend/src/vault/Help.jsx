@@ -3,10 +3,7 @@ import { getLocation } from '../lib/location.js';
 import { send } from '../lib/outbox.js';
 import Icon from '../ui/Icon.jsx';
 
-// TODO(team): replace with the real demo number (the SIM in the auto-answering phone/modem).
-export const HELP_LINE = '+251900000000';
-// TODO(team): the short code that answers silently and records (SRS: silent call line).
-export const SHORT_CODE = '731';
+import { HELP_LINE, SHORT_CODE, POLICE, GBV_LINE } from '../lib/numbers.js';
 
 // Help tab: one-tap calls, the silent help line (FR-4.8), and 72-hour guidance (FR-3.15).
 export default function Help({ s, decoy }) {
@@ -32,16 +29,16 @@ export default function Help({ s, decoy }) {
 
       <ul className="list" aria-label={s.help}>
         <li>
-          <a className="list-row" href="tel:7711">
+          <a className="list-row" href={`tel:${GBV_LINE}`}>
             <span className="arch small-arch"><Icon name="phone" size={20} /></span>
-            <span className="row-text"><strong>7711</strong><span>{s.helpLine}</span></span>
+            <span className="row-text"><strong>{GBV_LINE}</strong><span>{s.helpLine}</span></span>
             <Icon name="chevron" size={20} className="chev" />
           </a>
         </li>
         <li>
-          <a className="list-row" href="tel:991">
+          <a className="list-row" href={`tel:${POLICE}`}>
             <span className="arch small-arch"><Icon name="police" size={20} /></span>
-            <span className="row-text"><strong>991</strong><span>{s.police}</span></span>
+            <span className="row-text"><strong>{POLICE}</strong><span>{s.police}</span></span>
             <Icon name="chevron" size={20} className="chev" />
           </a>
         </li>

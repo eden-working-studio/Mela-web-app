@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { makeItem, keep, verify, remove } from '../lib/evidence.js';
-import { checkPin } from '../lib/pin.js';
-import { getMeta } from '../lib/db.js';
-import { getLocation } from '../lib/location.js';
-import { send } from '../lib/outbox.js';
 import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
-import { SosButton } from '../ui/SosButton.jsx';
+import PinSheet from '../ui/PinSheet.jsx';
+import { Emergency } from '../ui/SosButton.jsx';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -57,11 +54,11 @@ function useObjectUrl(blob) {
 // Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
 // This is also the home screen: SOS first, then free legal help, then capture and files.
 export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos, onReport }) {
-  const [pending, setPending] = useState(null); // just captured, not yet kept
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [filter, setFilter] = useState('all');
   const [asking, setAsking] = useState(null); // id she tapped while files were locked
   const [viewing, setViewing] = useState(null); // id open in the viewer
+  const [deleting, setDeleting] = useState(null); // id waiting for the PIN before it is deleted
 
   // While the camera or microphone is on, the 3-minute PIN check waits (it would interrupt the recording).
   useEffect(() => {
@@ -69,28 +66,27 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
     return () => onBusy?.(false);
   }, [capture, onBusy]);
 
+  // Saved at once, no "Keep this?" question: in a hurry every extra tap is a risk.
+  // She can delete it later (with her PIN).
   async function captured(kind, payload) {
     setCapture(null);
     const item = kind === 'note'
       ? await makeItem({ type: 'note', note: payload, withLocation: useLocation })
       : await makeItem({ type: kind, blob: payload, withLocation: useLocation });
-    setPending(item);
-  }
-
-  async function keepPending() {
     if (!decoy) {
-      await keep(cryptoKey, pending);
-      setItems((xs) => [pending, ...xs]);
+      await keep(cryptoKey, item);
+      setItems((xs) => [item, ...xs]);
     }
-    setPending(null);
     flash(s.saved);
   }
 
+  // Deleting evidence always needs the PIN, so nobody else can destroy it.
   async function del(id) {
-    if (!window.confirm(s.deleteConfirm)) return;
     if (!decoy) await remove(id);
     setItems((xs) => xs.filter((x) => x.id !== id));
     setViewing(null);
+    setDeleting(null);
+    flash(s.deleted);
   }
 
   if (capture === 'photo') return <PhotoCapture s={s} onDone={(b) => captured('photo', b)} onCancel={() => setCapture(null)} />;
@@ -113,16 +109,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
   return (
     <>
-      <SosButton s={s} onTrigger={onSos} />
-
-      <section className="legal-card glass">
-        <span className="arch"><Icon name="scale" size={28} /></span>
-        <div>
-          <h2>{s.homeReportTitle}</h2>
-          <p className="hint">{s.homeReportText}</p>
-          <button type="button" className="primary with-icon" onClick={onReport}><Icon name="send" size={18} /> {s.homeReportBtn}</button>
-        </div>
-      </section>
+      <Emergency s={s} cryptoKey={cryptoKey} onSos={onSos} />
 
       <section className="capture-panel" aria-label={s.captureTitle}>
         <p className="capture-title">{s.captureTitle}</p>
@@ -136,18 +123,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
         </div>
       </section>
 
-      {pending && (
-        <section className="keep glass" aria-live="polite">
-          <p className="keep-q">{s.keepQuestion}</p>
-          <ItemBody item={pending} s={s} lang={lang} />
-          <div className="row">
-            <button type="button" onClick={() => setPending(null)}>{s.discard}</button>
-            <button type="button" className="primary" onClick={keepPending}>{s.keep}</button>
-          </div>
-        </section>
-      )}
-
-      {items.length === 0 && !pending && (
+      {items.length === 0 && (
         <div className="empty">
           <Logo size={72} />
           <p>{s.noItems}</p>
@@ -182,7 +158,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
               <h3 className="day-label">{g.label}</h3>
               <ul className="gallery">
                 {g.items.map((it) => (
-                  <li key={it.id}>
+                  <li key={it.id} className="tile-wrap">
                     <button
                       type="button"
                       className={`tile ${it.type}${unlocked ? ' unlocked' : ''}`}
@@ -195,6 +171,11 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
                         {formatTime(it.capturedAt, lang)}
                       </span>
                     </button>
+                    {unlocked && (
+                      <button type="button" className="tile-del" aria-label={`${s.delete}: ${s[TYPE_LABEL[it.type]]}`} onClick={() => setDeleting(it.id)}>
+                        <Icon name="trash" size={16} />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -203,11 +184,32 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
         </>
       )}
 
+      <section className="legal-card glass">
+        <span className="arch"><Icon name="scale" size={28} /></span>
+        <div>
+          <h2>{s.homeReportTitle}</h2>
+          <p className="hint">{s.homeReportText}</p>
+          <button type="button" className="primary with-icon" onClick={onReport}><Icon name="send" size={18} /> {s.homeReportBtn}</button>
+        </div>
+      </section>
+
       {asking && (
         <PinSheet
           s={s}
           onCancel={() => setAsking(null)}
           onOk={() => { onUnlock(); setViewing(asking); setAsking(null); }}
+        />
+      )}
+
+      {deleting && (
+        <PinSheet
+          s={s}
+          title={s.deletePinTitle}
+          text={s.deletePinText}
+          okLabel={s.delete}
+          danger
+          onCancel={() => setDeleting(null)}
+          onOk={() => del(deleting)}
         />
       )}
 
@@ -219,7 +221,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
           id={viewing}
           onMove={setViewing}
           onClose={() => setViewing(null)}
-          onDelete={del}
+          onDelete={setDeleting}
         />
       )}
     </>
@@ -240,51 +242,6 @@ function TileFace({ item }) {
   }
   if (item.type === 'note') return <span className="tile-note">{item.note}</span>;
   return <span className="tile-voice"><Icon name="mic" size={32} /></span>;
-}
-
-// Asks for the PIN before any file is shown. The emergency PIN sends the silent alert
-// and looks exactly like a wrong PIN, so nobody watching learns anything.
-function PinSheet({ s, onCancel, onOk }) {
-  const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
-
-  async function submit(e) {
-    e.preventDefault();
-    const res = await checkPin(pin);
-    setPin('');
-    if (res.mode === 'vault') return onOk();
-    if (res.mode === 'duress') {
-      const location = await getLocation(3000);
-      send('/api/alerts', { source: 'duress_pin_files', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
-    }
-    setError(s.wrongPin);
-  }
-
-  return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="pin-title">
-      <form className="sheet glass" onSubmit={submit}>
-        <Logo size={76} className="sheet-logo" />
-        <h2 id="pin-title">{s.filesLocked}</h2>
-        <p className="hint">{s.filesLockedText}</p>
-        <input
-          className="pin-input"
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={6}
-          aria-label={s.pin}
-          value={pin}
-          onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setError(''); }}
-          autoFocus
-        />
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="row">
-          <button type="button" onClick={onCancel}>{s.cancel}</button>
-          <button type="submit" className="primary" disabled={pin.length < 4}>{s.openFiles}</button>
-        </div>
-      </form>
-    </div>
-  );
 }
 
 // Full-screen viewer with previous / next (buttons, arrow keys).

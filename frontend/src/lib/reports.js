@@ -6,6 +6,7 @@
 import { getSecure, setSecure } from './secure.js';
 import { postJson } from './api.js';
 import { getMeta } from './db.js';
+import { send } from './outbox.js';
 
 export const listReports = (key) => getSecure(key, 'reports', []);
 
@@ -51,4 +52,16 @@ export async function withdrawReport(key, id) {
   const reports = await listReports(key);
   await setSecure(key, 'reports', reports.filter((r) => r.id !== id));
   // TODO(backend step): tell the partner and delete the server copy (FR-3.8).
+}
+
+// Contact details are asked only AFTER the report is sent (asking first can scare her away).
+// Not sent yet: they simply go with the report. Already sent: the update is queued to the server.
+export async function updateReportContact(key, id, contact) {
+  const reports = await listReports(key);
+  const r = reports.find((x) => x.id === id);
+  if (!r) return reports;
+  r.contact = contact;
+  await setSecure(key, 'reports', reports);
+  if (r.status === 'sent') send(`/api/reports/${id}/contact`, { contact });
+  return reports;
 }

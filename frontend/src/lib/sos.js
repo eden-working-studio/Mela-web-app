@@ -18,7 +18,15 @@ export const SOS_MS = 3 * 60_000;
 const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 
 let state = null; // { endsAt, stop } while recording
+let sendIt = true; // false when she chose "Don't send" (with her PIN)
 const listeners = new Set();
+const savedListeners = new Set();
+
+// The files screen refreshes when an SOS recording has been saved.
+export function onSosSaved(fn) {
+  savedListeners.add(fn);
+  return () => savedListeners.delete(fn);
+}
 const notify = () => listeners.forEach((fn) => fn(state ? { endsAt: state.endsAt } : null));
 
 // The screens subscribe to show "Recording for help: 2:10 left".
@@ -30,9 +38,11 @@ export function onSosChange(fn) {
 
 export async function startSos(key, { decoy = false } = {}) {
   if (state) return; // already running
+  sendIt = true;
+  const sosId = crypto.randomUUID();
   const location = await getLocation(3000);
   // 1. Silent alert straight away: help is on the way even before the recording ends.
-  send('/api/alerts', { source: 'sos', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
+  send('/api/alerts', { id: sosId, source: 'sos', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
 
   let stream;
   try {
@@ -49,10 +59,13 @@ export async function startSos(key, { decoy = false } = {}) {
     clearTimeout(timer);
     state = null;
     notify();
+    if (!sendIt) send('/api/alerts/cancel', { id: sosId, at: new Date().toISOString() }); // "false alarm"
     if (decoy || !key) return; // emergency-PIN mode keeps nothing on the phone; the alert went out
-    // 4. Save encrypted, then send to police + EWLA.
+    // 4. Save encrypted; then (unless she chose "Don't send") send to police + EWLA.
     const item = await makeItem({ type: 'audio', blob: new Blob(chunks, { type: rec.mimeType || mimeType }) });
     await keep(key, item);
+    savedListeners.forEach((fn) => fn());
+    if (!sendIt) { key = null; return; } // kept in her files only
     await createReport(key, {
       receivers: ['police', 'ewla'],
       description: 'SOS: automatic recording',
@@ -71,7 +84,10 @@ export async function startSos(key, { decoy = false } = {}) {
   notify();
 }
 
-// "Stop and send" when she opens Mela again before the 3 minutes are over.
-export function stopSos() {
+// She opens Mela again before the 3 minutes are over and taps Stop:
+// send = true → stop now and send; send = false → stop, keep it in her files, send nothing
+// (the screen asks her PIN first, so an abuser cannot cancel it).
+export function stopSos({ send: s = true } = {}) {
+  sendIt = s;
   state?.stop();
 }

@@ -3,6 +3,7 @@ import { t, LANGS } from '../i18n/strings.js';
 import { setupPins, validPin } from '../lib/pin.js';
 import { setMeta } from '../lib/db.js';
 import { askMotionPermission } from '../lib/motion.js';
+import Icon from '../ui/Icon.jsx';
 
 // First-time setup (FR-1.4): PIN, optional duress PIN, language, location consent.
 export default function Setup({ lang, onLang, onDone, onCancel }) {
@@ -71,6 +72,10 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
         <p>{s.setupIntro}</p>
         {pinInput(pin, setPin, s.pin, 'pin')}
         {pinInput(pin2, setPin2, s.pinAgain, 'pin2')}
+        <div className="pin-tip" role="note">
+          <Icon name="lock" size={20} />
+          <p>{s.pinRemember}</p>
+        </div>
         {pinInput(duress, setDuress, s.duressPin, 'duress')}
         <p className="hint">{s.duressHelp}</p>
         <label className="check">
