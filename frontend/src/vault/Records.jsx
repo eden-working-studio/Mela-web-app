@@ -160,25 +160,19 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
       {/* One card for all her files: nothing of them shows on Home. Tap → PIN → files open. */}
       {items.length > 0 && (
-        <button type="button" className="files-card" onClick={() => openFolder('all')}>
+        <button type="button" className={folder ? 'files-card open' : 'files-card'} aria-expanded={Boolean(folder)} onClick={() => (folder ? setFolder(null) : openFolder('all'))}>
           <span className="files-logo"><Logo size={46} /></span>
           <span className="files-text">
             <strong>{s.myFiles}</strong>
             <span>{unlocked ? s.filesOpen : s.filesCardText}</span>
           </span>
-          <span className="files-go" aria-hidden="true"><Icon name={unlocked ? 'chevron' : 'lock'} size={20} /></span>
+          <span className="files-go" aria-hidden="true"><Icon name={unlocked ? 'chevron' : 'lock'} size={20} className={folder ? 'turn-down' : ''} /></span>
         </button>
       )}
 
+      {/* Files open right here under the card (no new page). */}
       {folder && (
-        <div className="folder-view" role="dialog" aria-modal="true" aria-labelledby="folder-title">
-          <header className="folder-bar">
-            <button type="button" className="round" aria-label={s.back} onClick={() => setFolder(null)}>
-              <Icon name="chevron" size={22} className="flip" />
-            </button>
-            <h2 id="folder-title">{s.myFiles}</h2>
-          </header>
-          <div className="folder-body">
+        <section className="files-open" aria-label={s.myFiles}>
             <div className="filters" role="radiogroup" aria-label={s.myFiles}>
               {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
                 <button
@@ -222,8 +216,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
               </section>
             ))}
             {shown.length === 0 && <p className="hint">{s.noItems}</p>}
-          </div>
-        </div>
+        </section>
       )}
 
       <section className="legal-card glass">

@@ -172,6 +172,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
 
 // After sending: thank her, then OFFER (never require) a way for them to reach her.
 function ThankYou({ s, done, compact, onSave, onSkip }) {
+  const [offer, setOffer] = useState(false); // the optional contact form, folded until she asks
   const [c, setC] = useState({ ...NO_CONTACT, method: 'call' });
   const [error, setError] = useState('');
   const setContact = (patch) => setC((x) => ({ ...x, ...patch }));
@@ -187,12 +188,22 @@ function ThankYou({ s, done, compact, onSave, onSkip }) {
 
   return (
     <section className={compact ? 'thanks' : 'card thanks narrow'}>
-      <span className="thanks-mark"><Icon name="check" size={34} /></span>
-      <h2>{s.thanksTitle}</h2>
-      <p className="hint">{(done.sent ? s.thanksSent : s.thanksQueued).replace('{to}', done.to)}</p>
+      <div className="thanks-head">
+        <span className="thanks-mark"><Icon name="check" size={22} /></span>
+        <div>
+          <h2>{s.thanksTitle}</h2>
+          <p className="hint">{(done.sent ? s.thanksSent : s.thanksQueued).replace('{to}', done.to)}</p>
+        </div>
+      </div>
 
+      {/* The contact offer stays folded: only if SHE wants it. */}
+      {!offer ? (
+        <div className="thanks-actions">
+          <button type="button" className="link" onClick={() => setOffer(true)}>{s.offerContact}</button>
+          <button type="button" className="primary" onClick={onSkip}>{s.done}</button>
+        </div>
+      ) : (
       <form className="form thanks-form" onSubmit={save}>
-        <h3>{s.contactAfterTitle}</h3>
         <p className="hint">{s.contactAfterText}</p>
         <div className="segmented three" role="radiogroup" aria-label={s.contactHow}>
           {METHODS.map((m) => (
@@ -229,6 +240,7 @@ function ThankYou({ s, done, compact, onSave, onSkip }) {
           <button type="submit" className="primary">{s.saveContact}</button>
         </div>
       </form>
+      )}
     </section>
   );
 }

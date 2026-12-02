@@ -290,6 +290,7 @@ const en = {
   policeFull: "Police emergency",
   tollFree: "free",
   filesCardText: "Locked with your PIN. Tap to open.",
+  offerContact: "Want them to call you? (optional)",
 };
 
 const am = {
@@ -581,6 +582,7 @@ const am = {
   policeFull: "የፖሊስ አደጋ ጊዜ",
   tollFree: "ነፃ",
   filesCardText: "በፒንዎ ተቆልፏል። ለመክፈት ይንኩ።",
+  offerContact: "እንዲደውሉልዎ ይፈልጋሉ? (አማራጭ)",
 };
 
 const om = {
@@ -872,6 +874,7 @@ const om = {
   policeFull: "Poolisii yeroo balaa",
   tollFree: "bilisa",
   filesCardText: "PIN keessaniin cufameera. Banuuf tuqaa.",
+  offerContact: "Akka isinitti bilbilan barbaadduu? (filannoo)",
 };
 
 const ti = {
@@ -1163,6 +1166,7 @@ const ti = {
   policeFull: "ህጹጽ ፖሊስ",
   tollFree: "ናጻ",
   filesCardText: "ብምስጢራዊ ቁጽርኹም ተዓጽዩ። ንምኽፋት ጠውቑ።",
+  offerContact: "ክድውሉልኩም ትደልዩ? (ኣማራጺ)",
 };
 
 export const LANGS = { en, am, om, ti };

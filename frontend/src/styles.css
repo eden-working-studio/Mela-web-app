@@ -716,12 +716,16 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .pick.on { border: 2px solid var(--flame); padding: 7px 11px; background: rgba(255, 241, 222, 0.8); }
 .pick.on .tick { background: var(--ember); border-color: var(--ember); color: var(--white); }
 
-/* Report: thank-you + optional contact */
-.thanks { text-align: center; padding: 28px 22px; }
-.thanks-mark { display: inline-grid; place-items: center; width: 68px; height: 68px; margin-bottom: 10px; border-radius: 50%; background: var(--good); color: var(--white); }
-.thanks h2 { font-size: 22px; }
-.thanks-form { text-align: left; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--glass-line); }
-.thanks-form h3 { margin: 0; font-size: 18px; }
+/* Report: a light thank-you; the contact offer stays folded */
+.thanks { padding: 20px; }
+.thanks-head { display: flex; align-items: flex-start; gap: 12px; }
+.thanks-head h2 { font-size: 18px; margin: 0 0 4px; }
+.thanks-head .hint { margin: 0; }
+.thanks-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--good); color: var(--white); }
+.thanks-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.thanks-actions .link { padding: 0; text-align: left; }
+.thanks-actions .primary { margin-left: auto; min-width: 120px; }
+.thanks-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-line); }
 
 /* Report card on Home (glass sheet) */
 .report-sheet { max-width: 560px; max-height: 88vh; overflow-y: auto; text-align: left; padding-top: 18px; }
@@ -730,7 +734,7 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .report-sheet-head h2 { flex: 1; margin: 0; font-size: 20px; }
 .report-sheet-head .round { width: 42px; height: 42px; }
 fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.report-sheet .thanks { padding: 6px 0 0; }
+.report-sheet .thanks { padding: 0; }
 
 /* Sheets with a list of choices */
 .stack { display: grid; gap: 10px; margin-top: 14px; }
@@ -840,6 +844,10 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .files-go { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--ink); color: var(--white); }
 .files-card:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 22px 38px -18px rgba(226, 120, 20, 0.75); }
 
+.files-card.open { margin-bottom: 14px; }
+.turn-down { transform: rotate(90deg); transition: transform 0.2s ease; }
+.files-open { margin-bottom: 26px; animation: screen-in 0.25s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
 /* Report: goes to EWLA */
 .to-ewla {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px;
@@ -849,20 +857,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .to-ewla .ewla-num { font-size: 15px; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
 .call-round { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--flame); color: var(--ink); }
 .ewla-call { margin: 2px 0 10px; }
-.folder-view {
-  position: fixed; inset: 0; z-index: 32; display: flex; flex-direction: column;
-  background: #fbf6f0; animation: screen-in 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.folder-bar {
-  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
-  background: rgba(255, 255, 255, 0.7); border-bottom: 1px solid var(--glass-edge);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-}
-.folder-bar h2 { flex: 1; margin: 0; font-size: 21px; }
-.folder-body { flex: 1; overflow-y: auto; width: 100%; max-width: 1080px; margin: 0 auto; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); }
-@media (min-width: 900px) {
-  .folder-view { left: 248px; }
-}
+
 
 /* ==========================================================================
    Motion: one gentle movement when something new appears; nothing moves by itself.
