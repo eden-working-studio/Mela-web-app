@@ -17,7 +17,7 @@ export async function createReport(key, { receivers, description, items, contact
     description,
     // Only the evidence she ticked. Metadata now; files are uploaded in the backend step.
     items: items.map(({ blob, ...meta }) => meta),
-    contact, // { method: 'call'|'sms'|'app', phone, safeTime, codeWord }
+    contact, // { method: 'call'|'sms'|'visit'|'app', phone, safeTime, visitDate, codeWord }
     status: 'waiting', // waiting → sent
     caseCode: null,
   };

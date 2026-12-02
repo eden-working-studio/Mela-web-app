@@ -5,8 +5,10 @@ import Icon from '../ui/Icon.jsx';
 
 const EMPTY = {
   receivers: [], description: '', itemIds: [],
-  contact: { method: 'app', phone: '', safeTime: 'anytime', codeWord: '' },
+  contact: { method: 'call', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' },
 };
+const METHODS = ['call', 'sms', 'visit', 'app'];
+const today = () => new Date().toISOString().slice(0, 10);
 
 // Report tab (FR-3): she chooses who gets it, what is attached, and how to be contacted safely.
 // Step 1 form → step 2 review → send. Nothing leaves the phone before she confirms.
@@ -34,6 +36,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
     e.preventDefault();
     if (form.receivers.length === 0) return setError(s.chooseReceiver);
     if (form.contact.method !== 'app' && !/^\+?\d{9,13}$/.test(form.contact.phone.replace(/\s/g, ''))) return setError(s.needPhone);
+    if (form.contact.method === 'visit' && !form.contact.visitDate) return setError(s.needVisitDate);
     setError('');
     setStep('review');
   }
@@ -58,7 +61,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
   }
 
   const receiverName = (r) => (r === 'ewla' ? s.ewla : s.policeStation);
-  const methodName = { call: s.byCall, sms: s.bySms, app: s.byApp };
+  const methodName = { call: s.byCall, sms: s.bySms, visit: s.byVisit, app: s.byApp };
 
   if (step === 'review') {
     return (
@@ -71,8 +74,9 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
           <dt>{s.contactHow}</dt>
           <dd>
             {methodName[form.contact.method]}
-            {form.contact.method !== 'app' && ` · ${form.contact.phone} · ${s[form.contact.safeTime]}`}
-            {form.contact.codeWord && ` · "${form.contact.codeWord}"`}
+            {form.contact.method === 'visit' && `, ${new Date(form.contact.visitDate).toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { dateStyle: 'medium' })}`}
+            {form.contact.method !== 'app' && `, ${form.contact.phone}, ${s[form.contact.safeTime]}`}
+            {form.contact.codeWord && `, "${form.contact.codeWord}"`}
           </dd>
         </dl>
         <div className="row">
@@ -85,7 +89,14 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 
   return (
     <>
-      <p className="hint">{s.reportIntro}</p>
+      <section className="ewla glass">
+        <span className="arch"><Icon name="scale" size={28} /></span>
+        <div>
+          <h2>{s.ewlaTitle}</h2>
+          <p>{s.ewlaText}</p>
+          <p className="hint">{s.reportIntro}</p>
+        </div>
+      </section>
       <form className="form cols" onSubmit={review}>
         <div className="form-col">
         <fieldset className="card">
@@ -118,12 +129,21 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
         <div className="form-col">
         <fieldset className="card">
           <legend>{s.contactHow}</legend>
-          {['call', 'sms', 'app'].map((m) => (
+          {METHODS.map((m) => (
             <label key={m} className="check">
               <input type="radio" name="method" checked={form.contact.method === m} onChange={() => setContact({ method: m })} />
               {methodName[m]}
             </label>
           ))}
+          {form.contact.method === 'visit' && (
+            <>
+              <p className="hint">{s.visitHint}</p>
+              <label htmlFor="visitDate">
+                {s.visitDay}
+                <input id="visitDate" type="date" min={today()} value={form.contact.visitDate} onChange={(e) => setContact({ visitDate: e.target.value })} />
+              </label>
+            </>
+          )}
           {form.contact.method !== 'app' && (
             <>
               <label htmlFor="phone">
@@ -131,7 +151,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
                 <input id="phone" type="tel" inputMode="tel" autoComplete="off" value={form.contact.phone} onChange={(e) => setContact({ phone: e.target.value })} />
               </label>
               <label htmlFor="safeTime">
-                {s.safeTime}
+                {form.contact.method === 'visit' ? s.visitTime : s.safeTime}
                 <select id="safeTime" value={form.contact.safeTime} onChange={(e) => setContact({ safeTime: e.target.value })}>
                   {['anytime', 'morning', 'afternoon', 'evening'].map((x) => <option key={x} value={x}>{s[x]}</option>)}
                 </select>

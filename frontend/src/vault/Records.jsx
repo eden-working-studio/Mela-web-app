@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { makeItem, keep, verify, remove } from '../lib/evidence.js';
+import { checkPin } from '../lib/pin.js';
+import { getMeta } from '../lib/db.js';
+import { getLocation } from '../lib/location.js';
+import { send } from '../lib/outbox.js';
 import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
-import useWide from '../ui/useWide.js';
+import Logo from '../ui/Logo.jsx';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -13,6 +17,13 @@ const CAPTURE = [
   { kind: 'audio', icon: 'mic', label: 'voice' },
   { kind: 'video', icon: 'video', label: 'video' },
   { kind: 'note', icon: 'note', label: 'note' },
+];
+const FILTERS = [
+  { id: 'all', label: 'filterAll' },
+  { id: 'photo', label: 'filterPhotos' },
+  { id: 'video', label: 'filterVideos' },
+  { id: 'audio', label: 'filterVoice' },
+  { id: 'note', label: 'filterNotes' },
 ];
 
 const locale = (lang) => (lang === 'en' ? 'en-GB' : lang);
@@ -29,12 +40,26 @@ function dayLabel(iso, lang, s) {
   return d.toLocaleDateString(locale(lang), { dateStyle: 'medium' });
 }
 
-// Records tab: capture evidence, "Keep this?", and the kept items grouped by day (FR-2).
-export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation }) {
+// A temporary address for a decrypted file, freed again when it is no longer shown.
+function useObjectUrl(blob) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    if (!blob) return undefined;
+    const u = URL.createObjectURL(blob);
+    setUrl(u);
+    return () => { URL.revokeObjectURL(u); setUrl(null); };
+  }, [blob]);
+  return url;
+}
+
+// Records tab (FR-2): capture evidence, "Keep this?", and a gallery of kept files.
+// Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
+export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock }) {
   const [pending, setPending] = useState(null); // just captured, not yet kept
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
-  const [open, setOpen] = useState(null); // expanded item id
-  const wide = useWide(); // PC: list on the left, the chosen record on the right
+  const [filter, setFilter] = useState('all');
+  const [asking, setAsking] = useState(null); // id she tapped while files were locked
+  const [viewing, setViewing] = useState(null); // id open in the viewer
 
   async function captured(kind, payload) {
     setCapture(null);
@@ -54,42 +79,46 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
   }
 
   async function del(id) {
+    if (!window.confirm(s.deleteConfirm)) return;
     if (!decoy) await remove(id);
     setItems((xs) => xs.filter((x) => x.id !== id));
-    setOpen(null);
+    setViewing(null);
   }
 
   if (capture === 'photo') return <PhotoCapture s={s} onDone={(b) => captured('photo', b)} onCancel={() => setCapture(null)} />;
   if (capture === 'audio' || capture === 'video') return <MediaCapture kind={capture} s={s} onDone={(b) => captured(capture, b)} onCancel={() => setCapture(null)} />;
   if (capture === 'note') return <NoteCapture s={s} onDone={(txt) => captured('note', txt)} onCancel={() => setCapture(null)} />;
 
-  // Group kept items by day, newest first.
+  const count = (type) => (type === 'all' ? items.length : items.filter((x) => x.type === type).length);
+  const shown = filter === 'all' ? items : items.filter((x) => x.type === filter);
+
+  // Group by day, newest first.
   const groups = [];
-  for (const it of items) {
+  for (const it of shown) {
     const label = dayLabel(it.capturedAt, lang, s);
     const g = groups.at(-1);
     if (g && g.label === label) g.items.push(it);
     else groups.push({ label, items: [it] });
   }
 
-  // On a wide screen one record is always shown in the side pane (the newest by default).
-  const shown = wide ? items.find((x) => x.id === open) ?? items[0] : null;
-  const isOpen = (id) => (wide ? shown?.id === id : open === id);
+  const open = (id) => (unlocked ? setViewing(id) : setAsking(id));
 
   return (
-    <div className={wide && items.length > 0 ? 'records-wide' : undefined}>
-      <div className="records-main">
-      <section className="capture-bar" aria-label={s.vaultTitle}>
-        {CAPTURE.map((c) => (
-          <button key={c.kind} type="button" className="capture" onClick={() => setCapture(c.kind)}>
-            <span className="arch"><Icon name={c.icon} size={28} /></span>
-            {s[c.label]}
-          </button>
-        ))}
+    <>
+      <section className="capture-panel" aria-label={s.captureTitle}>
+        <p className="capture-title">{s.captureTitle}</p>
+        <div className="capture-grid">
+          {CAPTURE.map((c) => (
+            <button key={c.kind} type="button" className="cap" onClick={() => setCapture(c.kind)}>
+              <span className="cap-arch"><Icon name={c.icon} size={30} /></span>
+              <span className="cap-label">{s[c.label]}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       {pending && (
-        <section className="keep" aria-live="polite">
+        <section className="keep glass" aria-live="polite">
           <p className="keep-q">{s.keepQuestion}</p>
           <ItemBody item={pending} s={s} lang={lang} />
           <div className="row">
@@ -101,69 +130,192 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
       {items.length === 0 && !pending && (
         <div className="empty">
-          <span className="arch big-arch"><Icon name="lock" size={30} /></span>
+          <Logo size={72} />
           <p>{s.noItems}</p>
         </div>
       )}
 
-      {groups.map((g) => (
-        <section key={g.label} className="day">
-          <h2 className="day-label">{g.label}</h2>
-          <ul className="list">
-            {g.items.map((it) => (
-              <li key={it.id} className={isOpen(it.id) ? 'open' : ''}>
-                <button
-                  type="button"
-                  className="list-row"
-                  onClick={() => setOpen(wide ? it.id : open === it.id ? null : it.id)}
-                  aria-expanded={wide ? undefined : open === it.id}
-                  aria-current={wide && isOpen(it.id) ? 'true' : undefined}
-                >
-                  <span className="arch small-arch"><Icon name={TYPE_ICON[it.type]} size={20} /></span>
-                  <span className="row-text">
-                    <strong>{s[TYPE_LABEL[it.type]]}</strong>
-                    <span>{formatTime(it.capturedAt, lang)}</span>
-                  </span>
-                  <Icon name="chevron" size={20} className="chev" />
-                </button>
-                {!wide && open === it.id && (
-                  <div className="row-detail">
-                    <ItemBody item={it} s={s} lang={lang} showSeal />
-                    <button type="button" className="danger with-icon" onClick={() => del(it.id)}>
-                      <Icon name="trash" size={18} /> {s.delete}
-                    </button>
-                  </div>
-                )}
-              </li>
+      {items.length > 0 && (
+        <>
+          <div className="files-head">
+            <h2>{s.myFiles}</h2>
+            <span className={unlocked ? 'lock-state open' : 'lock-state'}>
+              <Icon name="lock" size={16} /> {unlocked ? s.filesOpen : s.filesHidden}
+            </span>
+          </div>
+          <div className="filters" role="radiogroup" aria-label={s.myFiles}>
+            {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                role="radio"
+                aria-checked={filter === f.id}
+                className={filter === f.id ? 'filter on' : 'filter'}
+                onClick={() => setFilter(f.id)}
+              >
+                {s[f.label]} <span className="count">{count(f.id)}</span>
+              </button>
             ))}
-          </ul>
-        </section>
-      ))}
-      </div>
+          </div>
 
-      {shown && (
-        <aside className="detail-pane" aria-label={s[TYPE_LABEL[shown.type]]}>
-          <h2>{s[TYPE_LABEL[shown.type]]}</h2>
-          <ItemBody key={shown.id} item={shown} s={s} lang={lang} showSeal />
-          <button type="button" className="danger with-icon" onClick={() => del(shown.id)}>
-            <Icon name="trash" size={18} /> {s.delete}
-          </button>
-        </aside>
+          {groups.map((g) => (
+            <section key={g.label} className="day">
+              <h3 className="day-label">{g.label}</h3>
+              <ul className="gallery">
+                {g.items.map((it) => (
+                  <li key={it.id}>
+                    <button
+                      type="button"
+                      className={`tile ${it.type}${unlocked ? ' unlocked' : ''}`}
+                      onClick={() => open(it.id)}
+                      aria-label={`${s[TYPE_LABEL[it.type]]}, ${formatDate(it.capturedAt, lang)}`}
+                    >
+                      {unlocked ? <TileFace item={it} /> : <span className="tile-lock"><Logo size={44} /></span>}
+                      <span className="tile-meta">
+                        <Icon name={TYPE_ICON[it.type]} size={15} />
+                        {formatTime(it.capturedAt, lang)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
       )}
+
+      {asking && (
+        <PinSheet
+          s={s}
+          onCancel={() => setAsking(null)}
+          onOk={() => { onUnlock(); setViewing(asking); setAsking(null); }}
+        />
+      )}
+
+      {viewing && (
+        <Viewer
+          s={s}
+          lang={lang}
+          items={shown}
+          id={viewing}
+          onMove={setViewing}
+          onClose={() => setViewing(null)}
+          onDelete={del}
+        />
+      )}
+    </>
+  );
+}
+
+// What an opened tile shows: the picture, a video frame, or an icon / the first words.
+function TileFace({ item }) {
+  const url = useObjectUrl(item.type === 'photo' || item.type === 'video' ? item.blob : null);
+  if (item.type === 'photo') return url ? <img className="tile-media" src={url} alt="" /> : null;
+  if (item.type === 'video') {
+    return (
+      <>
+        {url && <video className="tile-media" src={`${url}#t=0.1`} muted playsInline preload="metadata" />}
+        <span className="tile-play"><Icon name="video" size={20} /></span>
+      </>
+    );
+  }
+  if (item.type === 'note') return <span className="tile-note">{item.note}</span>;
+  return <span className="tile-voice"><Icon name="mic" size={32} /></span>;
+}
+
+// Asks for the PIN before any file is shown. The emergency PIN sends the silent alert
+// and looks exactly like a wrong PIN, so nobody watching learns anything.
+function PinSheet({ s, onCancel, onOk }) {
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+
+  async function submit(e) {
+    e.preventDefault();
+    const res = await checkPin(pin);
+    setPin('');
+    if (res.mode === 'vault') return onOk();
+    if (res.mode === 'duress') {
+      const location = await getLocation(3000);
+      send('/api/alerts', { source: 'duress_pin_files', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
+    }
+    setError(s.wrongPin);
+  }
+
+  return (
+    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+      <form className="sheet glass" onSubmit={submit}>
+        <Logo size={76} className="sheet-logo" />
+        <h2 id="pin-title">{s.filesLocked}</h2>
+        <p className="hint">{s.filesLockedText}</p>
+        <input
+          className="pin-input"
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={6}
+          aria-label={s.pin}
+          value={pin}
+          onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setError(''); }}
+          autoFocus
+        />
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="row">
+          <button type="button" onClick={onCancel}>{s.cancel}</button>
+          <button type="submit" className="primary" disabled={pin.length < 4}>{s.openFiles}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// Full-screen viewer with previous / next (buttons, arrow keys).
+function Viewer({ s, lang, items, id, onMove, onClose, onDelete }) {
+  const i = items.findIndex((x) => x.id === id);
+  const item = items[i];
+  const prev = items[i - 1];
+  const next = items[i + 1];
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowLeft' && prev) onMove(prev.id);
+      if (e.key === 'ArrowRight' && next) onMove(next.id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [prev, next, onMove]);
+
+  if (!item) return null;
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={s[TYPE_LABEL[item.type]]}>
+      <header className="viewer-bar">
+        <span className="viewer-title">
+          <Icon name={TYPE_ICON[item.type]} size={20} />
+          <span><strong>{s[TYPE_LABEL[item.type]]}</strong><span>{formatDate(item.capturedAt, lang)}</span></span>
+        </span>
+        <button type="button" className="round" aria-label={s.close} onClick={onClose}><Icon name="close" size={22} /></button>
+      </header>
+      <div className="viewer-body">
+        <ItemBody key={item.id} item={item} s={s} lang={lang} showSeal />
+      </div>
+      <footer className="viewer-nav">
+        <button type="button" className="round" aria-label={s.previous} disabled={!prev} onClick={() => onMove(prev.id)}>
+          <Icon name="chevron" size={22} className="flip" />
+        </button>
+        <span className="viewer-count">{i + 1} / {items.length}</span>
+        <button type="button" className="danger with-icon" onClick={() => onDelete(item.id)}>
+          <Icon name="trash" size={18} /> {s.delete}
+        </button>
+        <button type="button" className="round" aria-label={s.next} disabled={!next} onClick={() => onMove(next.id)}>
+          <Icon name="chevron" size={22} />
+        </button>
+      </footer>
     </div>
   );
 }
 
 function ItemBody({ item, s, lang, showSeal }) {
-  const [url, setUrl] = useState(null);
+  const url = useObjectUrl(item.blob);
   const [sealOk, setSealOk] = useState(null);
-
-  useEffect(() => {
-    if (!item.blob) return undefined;
-    const u = URL.createObjectURL(item.blob);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [item.blob]);
 
   useEffect(() => {
     if (showSeal) verify(item).then(setSealOk);

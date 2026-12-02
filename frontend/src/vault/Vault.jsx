@@ -28,6 +28,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
   const [tripDraft, setTripDraft] = useState(null); // filled in from the Route tab
+  // Files stay hidden until she types her PIN again. Forgotten when she leaves (Vault unmounts).
+  const [filesUnlocked, setFilesUnlocked] = useState(false);
 
   useEffect(() => {
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
@@ -104,7 +106,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           </section>
         )}
 
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} />}
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} />}
         {tab === 'report' && <Report {...shared} items={items} />}
         {tab === 'route' && <Route {...shared} onCheckIn={(d) => { setTripDraft(d); setTab('trip'); }} />}
         {tab === 'trip' && <SafeTrip {...shared} draft={tripDraft} />}

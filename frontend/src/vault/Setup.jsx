@@ -49,7 +49,7 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
   );
 
   return (
-    <main className="panel">
+    <div className="shell"><main className="panel">
       <header className="bar">
         <h1>{s.setupTitle}</h1>
         <button type="button" className="ghost" onClick={onCancel} aria-label={s.exit}>✕</button>
@@ -80,6 +80,6 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>{s.start}</button>
       </form>
-    </main>
+    </main></div>
   );
 }
