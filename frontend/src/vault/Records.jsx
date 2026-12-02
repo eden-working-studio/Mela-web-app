@@ -54,12 +54,18 @@ function useObjectUrl(blob) {
 
 // Records tab (FR-2): capture evidence, "Keep this?", and a gallery of kept files.
 // Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
-export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock }) {
+export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy }) {
   const [pending, setPending] = useState(null); // just captured, not yet kept
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [filter, setFilter] = useState('all');
   const [asking, setAsking] = useState(null); // id she tapped while files were locked
   const [viewing, setViewing] = useState(null); // id open in the viewer
+
+  // While the camera or microphone is on, the 3-minute PIN check waits (it would interrupt the recording).
+  useEffect(() => {
+    onBusy?.(Boolean(capture));
+    return () => onBusy?.(false);
+  }, [capture, onBusy]);
 
   async function captured(kind, payload) {
     setCapture(null);

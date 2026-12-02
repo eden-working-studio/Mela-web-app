@@ -537,6 +537,97 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .ewla .hint { margin: 0; }
 .ewla .arch { flex: none; width: 48px; height: 56px; }
 
+
+/* ==========================================================================
+   Navigate: full-screen walking directions
+   ========================================================================== */
+.nav { position: fixed; inset: 0; z-index: 30; background: #fbf6f0; }
+.nav-map { position: absolute; inset: 0; isolation: isolate; } /* keeps Leaflet's layers under the cards */
+.nav-map .leaflet-bottom { bottom: 150px; }
+.nav-map .leaflet-tile-pane { filter: saturate(0.3) brightness(1.06) contrast(0.92); }
+.nav-top, .nav-bottom {
+  position: absolute; left: 12px; right: 12px; z-index: 500;
+  max-width: 560px; margin: 0 auto; padding: 16px 18px;
+  border-radius: 26px; background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+.nav-top { top: calc(12px + env(safe-area-inset-top)); }
+.nav-bottom { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.nav-step { display: flex; align-items: center; gap: 16px; }
+.nav-turn {
+  display: grid; place-items: center; flex: none;
+  width: 64px; height: 72px; border-radius: 999px 999px 16px 16px;
+  background: linear-gradient(170deg, #ffcf8f 0%, #f5a548 55%, #ec8f27 100%); color: var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.nav-turn.done { background: var(--good); color: var(--white); }
+.nav-text { display: flex; flex-direction: column; margin: 0; line-height: 1.25; }
+.nav-text strong { font-size: 28px; letter-spacing: -0.01em; }
+.nav-text span { font-size: 17px; }
+.nav-left { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+.nav-lost p { margin-bottom: 4px; }
+.nav-bottom .row { margin-top: 10px; }
+.nav-bottom .row button { flex: 1; }
+.mirror { transform: scaleX(-1); }
+.map-dot.me {
+  width: 24px; height: 24px; background: #2f6fde; border: 4px solid var(--white);
+  box-shadow: 0 0 0 8px rgba(47, 111, 222, 0.18), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ==========================================================================
+   Check-in
+   ========================================================================== */
+.ci-intro { display: flex; align-items: center; gap: 16px; padding: 18px 20px; margin-bottom: 20px; border-radius: var(--r-lg); }
+.ci-intro p { margin: 0; }
+.ci-intro .arch { flex: none; width: 48px; height: 56px; }
+.ci-legend { display: flex !important; align-items: center; gap: 8px; }
+.ci-legend .icon { color: var(--ember); }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.people li { display: flex; align-items: center; gap: 6px; }
+.person {
+  flex: 1; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px;
+  border-radius: 18px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.6); text-align: left;
+}
+.person.on { border: 2px solid var(--flame); padding: 7px 11px; background: rgba(255, 241, 222, 0.8); }
+.avatar {
+  display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--ink); color: var(--white); font-weight: 700; font-size: 18px;
+}
+.person.on .avatar { background: var(--flame); color: var(--ink); }
+.tick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--glass-line); }
+.person.on .tick { background: var(--ember); border-color: var(--ember); color: var(--white); }
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--stone); }
+.add-person { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.add-person label { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+.durations { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.dur {
+  min-height: 56px; padding: 6px; border-radius: 18px;
+  border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, 0.7); font-weight: 700;
+}
+.dur.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+
+/* Countdown ring */
+.timer-ring {
+  --c: var(--flame);
+  display: grid; place-items: center; width: 232px; height: 232px; margin: 8px auto 14px;
+  border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(28, 27, 26, 0.08) 0);
+  transition: background 1s linear;
+}
+.timer-ring > div { display: grid; place-items: center; align-content: center; width: 200px; height: 200px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }
+.timer-ring .countdown { font-size: 50px; margin: 0; }
+.timer-ring .hint { margin: 0; }
+.timer-ring.late { --c: var(--danger); }
+
+/* PIN check in the middle: everything behind is blurred away */
+.relock {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(251, 246, 240, 0.7);
+  backdrop-filter: blur(28px) saturate(1.2); -webkit-backdrop-filter: blur(28px) saturate(1.2);
+}
+.relock .sheet { animation: none; }
+.sheet-arch { margin: 0 auto 12px; }
+
 /* ==========================================================================
    Glass layer: private screens only. The calculator stays a plain calculator.
    A warm candle-light glow sits behind everything; surfaces are frosted white

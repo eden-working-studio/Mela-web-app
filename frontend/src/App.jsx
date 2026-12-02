@@ -29,6 +29,8 @@ export default function App() {
   const [lang, setLang] = useState('en');
   const [firstRun, setFirstRun] = useState(false);
   const idleTimer = useRef(null);
+  const keepAwake = useRef(false); // true while navigating: no idle lock (she walks without touching)
+  const setKeepAwake = useCallback((v) => { keepAwake.current = v; }, []);
 
   useEffect(() => {
     startOutbox();
@@ -54,7 +56,7 @@ export default function App() {
     if (screen === 'calc') return undefined;
     const reset = () => {
       clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(lock, AUTO_LOCK_MS);
+      idleTimer.current = setTimeout(() => (keepAwake.current ? reset() : lock()), AUTO_LOCK_MS);
     };
     // Every fast way out → calculator: screen off / app switch, Back, Esc, shaking the phone.
     const onHide = () => document.visibilityState === 'hidden' && lock();
@@ -143,6 +145,7 @@ export default function App() {
         onLang={changeLang}
         firstRun={firstRun}
         onExit={lock}
+        onKeepAwake={setKeepAwake}
       />
     );
   }

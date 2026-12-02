@@ -3,11 +3,13 @@ import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pi
 import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 
-const DURATIONS = [30, 60, 120];
+const DURATIONS = [30, 60, 120, 180];
 const PING_MS = 2 * 60_000;
 const RETRY_MS = 30_000;
+const PHONE_RE = /^\+?\d{9,13}$/;
+const cleanPhone = (p) => p.replace(/\s/g, '');
 
-// Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not end the trip
+// Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not check in
 // with her PIN in time, the SERVER alerts her contacts and the police with her last location.
 export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
   const [trip, setTrip] = useState(null);
@@ -21,11 +23,14 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
 
   async function updateContacts(list) {
     setContacts(list);
-    await saveContacts(cryptoKey, list);
+    await saveContacts(cryptoKey, list); // writes nothing in the decoy (no key)
   }
 
   async function start(details) {
-    if (decoy) return setTrip({ ...details, deadlineAt: new Date(Date.now() + details.minutes * 60_000).toISOString(), serverOk: true });
+    if (decoy) {
+      const now = Date.now();
+      return setTrip({ ...details, startedAt: new Date(now).toISOString(), deadlineAt: new Date(now + details.minutes * 60_000).toISOString(), serverOk: true });
+    }
     setTrip(await startTrip(cryptoKey, details));
   }
 
@@ -40,141 +45,174 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
       <ActiveTrip
         s={s}
         trip={trip}
-        onExtend={async () => setTrip(decoy ? { ...trip } : await extendTrip(cryptoKey, trip, 30))}
+        onExtend={async () => setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30))}
         onSync={async () => !decoy && setTrip({ ...(await syncTrip(cryptoKey, trip)) })}
         onFinish={finish}
       />
     );
   }
-  return <TripForm s={s} draft={draft} contacts={contacts} onContacts={updateContacts} onStart={start} />;
+  return <TripForm s={s} draft={draft} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash} />;
 }
 
-// `draft` comes from the Route tab: { place, note, minutes } for the route she chose.
-function TripForm({ s, draft, contacts, onContacts, onStart }) {
+// From the Navigate tab the walk time arrives in minutes: use the shortest choice that covers it.
+const pickDuration = (m) => DURATIONS.find((d) => d >= m) ?? DURATIONS.at(-1);
+
+// `draft` comes from the Navigate tab: { place, note, minutes } for the route she chose.
+function TripForm({ s, draft, contacts, onContacts, onStart, flash }) {
   const [mode, setMode] = useState(draft ? 'place' : 'car');
   const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: draft?.place ?? '', person: '', note: draft?.note ?? '' });
-  const [chosen, setChosen] = useState([]); // contact phones
-  const [minutes, setMinutes] = useState(draft ? 'custom' : 60);
-  const [custom, setCustom] = useState(draft ? String(draft.minutes) : '');
+  const [chosen, setChosen] = useState(() => contacts.map((c) => c.phone)); // contact phones
+  const [minutes, setMinutes] = useState(draft ? pickDuration(draft.minutes) : 60);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
   const [error, setError] = useState('');
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  // Contacts load after the form opens: select them all by default.
+  useEffect(() => { setChosen(contacts.map((c) => c.phone)); }, [contacts]);
+
+  // Adds the typed contact. Returns it, or null (with a clear message) if it is not complete.
+  function addContact() {
+    const c = { name: newName.trim(), phone: cleanPhone(newPhone) };
+    if (!c.name || !PHONE_RE.test(c.phone)) {
+      setError(!c.name ? s.needName : s.checkPhone);
+      return null;
+    }
+    if (!contacts.some((x) => x.phone === c.phone)) onContacts([...contacts, c]);
+    setChosen((x) => (x.includes(c.phone) ? x : [...x, c.phone]));
+    setNewName('');
+    setNewPhone('');
+    setError('');
+    flash(s.contactAdded);
+    return c;
+  }
 
   function submit(e) {
     e.preventDefault();
     const hasDetails = mode === 'car' ? f.plate.trim() : f.place.trim();
     if (!hasDetails) return setError(s.needDetails);
-    const selected = contacts.filter((c) => chosen.includes(c.phone));
+    let selected = contacts.filter((c) => chosen.includes(c.phone));
+    // She typed a name and number but did not tap "Add contact": add it for her.
+    if (newName.trim() || newPhone.trim()) {
+      const added = addContact();
+      if (!added) return undefined;
+      if (!selected.some((c) => c.phone === added.phone)) selected = [...selected, added];
+    }
     if (selected.length === 0) return setError(s.needContact);
-    const mins = minutes === 'custom' ? parseInt(custom, 10) : minutes;
-    if (!mins || mins < 5 || mins > 24 * 60) return setError(s.custom);
     setError('');
     const details = mode === 'car'
       ? { mode, plate: f.plate.trim(), colour: f.colour.trim(), vehicleType: f.vehicleType, note: f.note.trim() }
       : { mode, place: f.place.trim(), person: f.person.trim(), note: f.note.trim() };
-    onStart({ ...details, contacts: selected, minutes: mins });
+    onStart({ ...details, contacts: selected, minutes });
+    return undefined;
   }
+
+  // Enter in the name or phone box adds the contact (it must not send the whole form).
+  const enterAdds = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addContact(); }
+  };
 
   return (
     <>
-      <p className="hint">{s.tripIntro}</p>
+      <section className="ci-intro glass">
+        <span className="arch"><Icon name="shield" size={28} /></span>
+        <p>{s.tripIntro}</p>
+      </section>
+
       <form className="form cols" onSubmit={submit}>
         <div className="form-col">
-        <div className="segmented" role="radiogroup">
-          {[['car', s.tripCar], ['place', s.tripPlace]].map(([m, label]) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{label}</button>
-          ))}
-        </div>
-
-        {mode === 'car' ? (
-          <>
-            <label htmlFor="plate">{s.plate}<input id="plate" autoComplete="off" autoCapitalize="characters" value={f.plate} onChange={set('plate')} /></label>
-            <div className="two">
-              <label htmlFor="colour">{s.colour}<input id="colour" autoComplete="off" value={f.colour} onChange={set('colour')} /></label>
-              <label htmlFor="vtype">
-                {s.vehicleType}
-                <select id="vtype" value={f.vehicleType} onChange={set('vehicleType')}>
-                  {['vtTaxi', 'vtRide', 'vtBajaj', 'vtBus', 'vtOther'].map((v) => <option key={v} value={v}>{s[v]}</option>)}
-                </select>
-              </label>
+          <fieldset className="card">
+            <legend className="ci-legend"><Icon name="pin" size={20} /> {s.ciWhere}</legend>
+            <div className="segmented" role="radiogroup">
+              {[['car', s.tripCar], ['place', s.tripPlace]].map(([m, label]) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{label}</button>
+              ))}
             </div>
-          </>
-        ) : (
-          <>
-            <label htmlFor="place">{s.place}<input id="place" autoComplete="off" value={f.place} onChange={set('place')} /></label>
-            <label htmlFor="person">{s.person}<input id="person" autoComplete="off" value={f.person} onChange={set('person')} /></label>
-          </>
-        )}
-        <label htmlFor="tnote">{s.tripNote}<input id="tnote" autoComplete="off" value={f.note} onChange={set('note')} /></label>
+            {mode === 'car' ? (
+              <>
+                <label htmlFor="plate">{s.plate}<input id="plate" autoComplete="off" autoCapitalize="characters" value={f.plate} onChange={set('plate')} /></label>
+                <div className="two">
+                  <label htmlFor="colour">{s.colour}<input id="colour" autoComplete="off" value={f.colour} onChange={set('colour')} /></label>
+                  <label htmlFor="vtype">
+                    {s.vehicleType}
+                    <select id="vtype" value={f.vehicleType} onChange={set('vehicleType')}>
+                      {['vtTaxi', 'vtRide', 'vtBajaj', 'vtBus', 'vtOther'].map((v) => <option key={v} value={v}>{s[v]}</option>)}
+                    </select>
+                  </label>
+                </div>
+              </>
+            ) : (
+              <>
+                <label htmlFor="place">{s.place}<input id="place" autoComplete="off" value={f.place} onChange={set('place')} /></label>
+                <label htmlFor="person">{s.person}<input id="person" autoComplete="off" value={f.person} onChange={set('person')} /></label>
+              </>
+            )}
+            <label htmlFor="tnote">{s.tripNote}<input id="tnote" autoComplete="off" value={f.note} onChange={set('note')} /></label>
+          </fieldset>
         </div>
 
         <div className="form-col">
+          <fieldset className="card">
+            <legend className="ci-legend"><Icon name="user" size={20} /> {s.ciWho}</legend>
+            {contacts.length === 0 && <p className="hint">{s.noContacts}</p>}
+            {contacts.length > 0 && (
+              <ul className="people">
+                {contacts.map((c) => {
+                  const on = chosen.includes(c.phone);
+                  return (
+                    <li key={c.phone}>
+                      <button
+                        type="button"
+                        className={on ? 'person on' : 'person'}
+                        aria-pressed={on}
+                        onClick={() => setChosen((x) => (on ? x.filter((p) => p !== c.phone) : [...x, c.phone]))}
+                      >
+                        <span className="avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
+                        <span className="row-text"><strong>{c.name}</strong><span>{c.phone}</span></span>
+                        <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`${s.remove}: ${c.name}`}
+                        onClick={() => { onContacts(contacts.filter((x) => x.phone !== c.phone)); setChosen((x) => x.filter((p) => p !== c.phone)); }}
+                      >
+                        <Icon name="trash" size={18} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {contacts.length < 5 && (
+              <div className="add-person">
+                <div className="two">
+                  <label htmlFor="cname">{s.name}<input id="cname" autoComplete="off" enterKeyHint="next" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={enterAdds} /></label>
+                  <label htmlFor="cphone">{s.contactPhone}<input id="cphone" type="tel" inputMode="tel" autoComplete="off" enterKeyHint="done" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} onKeyDown={enterAdds} /></label>
+                </div>
+                <button type="button" className="with-icon" disabled={!newName.trim() || !newPhone.trim()} onClick={addContact}>
+                  <Icon name="plus" size={18} /> {s.addContact}
+                </button>
+              </div>
+            )}
+          </fieldset>
 
-        <Contacts s={s} contacts={contacts} onContacts={onContacts} chosen={chosen} setChosen={setChosen} />
+          <fieldset className="card">
+            <legend className="ci-legend"><Icon name="clock" size={20} /> {s.ciWhen}</legend>
+            <div className="durations" role="radiogroup" aria-label={s.ciWhen}>
+              {DURATIONS.map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'dur on' : 'dur'} onClick={() => setMinutes(m)}>
+                  {{ 30: s.m30, 60: s.h1, 120: s.h2, 180: s.h3 }[m]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
-        <fieldset className="card">
-          <legend>{s.howLong}</legend>
-          <div className="chips">
-            {DURATIONS.map((m) => (
-              <button key={m} type="button" className={minutes === m ? 'chip on' : 'chip'} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
-                {{ 30: s.m30, 60: s.h1, 120: s.h2 }[m]}
-              </button>
-            ))}
-            <button type="button" className={minutes === 'custom' ? 'chip on' : 'chip'} aria-pressed={minutes === 'custom'} onClick={() => setMinutes('custom')}>{s.custom}</button>
-          </div>
-          {minutes === 'custom' && (
-            <input aria-label={s.custom} type="number" inputMode="numeric" min={5} max={1440} value={custom} onChange={(e) => setCustom(e.target.value)} />
-          )}
-        </fieldset>
-
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="primary">{s.startTrip}</button>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="submit" className="primary wide-btn with-icon"><Icon name="shield" size={20} /> {s.startTrip}</button>
         </div>
       </form>
     </>
-  );
-}
-
-function Contacts({ s, contacts, onContacts, chosen, setChosen }) {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const valid = name.trim() && /^\+?\d{9,13}$/.test(phone.replace(/\s/g, ''));
-
-  function add() {
-    const c = { name: name.trim(), phone: phone.replace(/\s/g, '') };
-    if (contacts.some((x) => x.phone === c.phone)) return;
-    onContacts([...contacts, c]);
-    setChosen((x) => [...x, c.phone]);
-    setName('');
-    setPhone('');
-  }
-
-  return (
-    <fieldset className="card">
-      <legend>{s.contacts}</legend>
-      {contacts.length === 0 && <p className="hint">{s.noContacts}</p>}
-      {contacts.map((c) => (
-        <div key={c.phone} className="contact">
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={chosen.includes(c.phone)}
-              onChange={() => setChosen((x) => (x.includes(c.phone) ? x.filter((p) => p !== c.phone) : [...x, c.phone]))}
-            />
-            {c.name}, {c.phone}
-          </label>
-          <button type="button" className="link" onClick={() => { onContacts(contacts.filter((x) => x.phone !== c.phone)); setChosen((x) => x.filter((p) => p !== c.phone)); }}>
-            {s.remove}
-          </button>
-        </div>
-      ))}
-      {contacts.length < 5 && (
-        <div className="two">
-          <label htmlFor="cname">{s.name}<input id="cname" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label htmlFor="cphone">{s.contactPhone}<input id="cphone" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-        </div>
-      )}
-      {contacts.length < 5 && <button type="button" className="with-icon" disabled={!valid} onClick={add}><Icon name="plus" size={18} /> {s.addContact}</button>}
-    </fieldset>
   );
 }
 
@@ -198,11 +236,14 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
     return () => { clearInterval(retry); window.removeEventListener('online', onSync); };
   }, [trip.serverOk, onSync]);
 
-  const left = new Date(trip.deadlineAt).getTime() - now;
+  const end = new Date(trip.deadlineAt).getTime();
+  const total = Math.max(1, end - new Date(trip.startedAt ?? Date.now()).getTime());
+  const left = end - now;
   const overdue = left <= 0;
   const hh = Math.floor(Math.max(left, 0) / 3_600_000);
   const mm = String(Math.floor((Math.max(left, 0) % 3_600_000) / 60_000)).padStart(2, '0');
   const ss = String(Math.floor((Math.max(left, 0) % 60_000) / 1000)).padStart(2, '0');
+  const share = Math.max(0, Math.min(100, (left / total) * 100));
 
   async function confirmPin(e) {
     e.preventDefault();
@@ -211,13 +252,18 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
     if (res.mode === 'vault') return onFinish('normal');
     if (res.mode === 'duress') return onFinish('duress'); // looks the same; server alerts at once
     setError(s.wrongPin);
+    return undefined;
   }
 
   return (
     <section className={overdue ? 'card trip narrow overdue' : 'card trip narrow'} aria-live="polite">
       <p className="trip-title">{s.tripActive}</p>
-      <p className="countdown" aria-label={s.timeLeft}>{overdue ? '00:00' : `${hh ? `${hh}:` : ''}${mm}:${ss}`}</p>
-      <p className="hint">{s.timeLeft}</p>
+      <div className={overdue ? 'timer-ring late' : 'timer-ring'} style={{ '--p': share }}>
+        <div>
+          <p className="countdown" aria-label={s.timeLeft}>{overdue ? '00:00' : `${hh ? `${hh}:` : ''}${mm}:${ss}`}</p>
+          <p className="hint">{s.timeLeft}</p>
+        </div>
+      </div>
       {overdue && <p className="error">{s.overdue}</p>}
       <p className={trip.serverOk ? 'status ok' : 'status error'}>
         <Icon name={trip.serverOk ? 'shield' : 'wait'} size={18} />
@@ -232,7 +278,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
         <form className="form" onSubmit={confirmPin}>
           <label htmlFor="endpin">
             {s.enterPinToEnd}
-            <input id="endpin" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
+            <input id="endpin" className="pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">

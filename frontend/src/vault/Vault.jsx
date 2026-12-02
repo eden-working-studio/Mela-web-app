@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta, wipeAll } from '../lib/db.js';
@@ -8,6 +8,9 @@ import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
 import Help from './Help.jsx';
 import Route from './Route.jsx';
+import Relock from './Relock.jsx';
+
+const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
 const TABS = [
   { id: 'records', icon: 'records', label: 'tabRecords', title: 'vaultTitle' },
@@ -19,7 +22,7 @@ const TABS = [
 
 // The hidden area behind the calculator ("vault" = safe box).
 // `decoy` = opened with the emergency PIN: looks the same, shows nothing, saves and sends nothing.
-export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit }) {
+export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit, onKeepAwake }) {
   const s = t(lang);
   const [tab, setTab] = useState('records');
   const [items, setItems] = useState([]); // kept evidence, decrypted in memory only while open
@@ -30,6 +33,24 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [tripDraft, setTripDraft] = useState(null); // filled in from the Route tab
   // Files stay hidden until she types her PIN again. Forgotten when she leaves (Vault unmounts).
   const [filesUnlocked, setFilesUnlocked] = useState(false);
+  // PIN check in the middle: if someone else picks up the phone, they meet the PIN, not her data.
+  const [relock, setRelock] = useState(false);
+  const lastPin = useRef(Date.now());
+  const busy = useRef(false); // recording a photo/voice/video: wait until it is finished
+
+  useEffect(() => {
+    const due = () => {
+      if (!busy.current && Date.now() - lastPin.current >= RECHECK_MS) {
+        setRelock(true);
+        setFilesUnlocked(false);
+      }
+    };
+    const t = setInterval(due, 5000);
+    // Developers can trigger it at once: mela.relock() in the console (dev only).
+    const now = () => { setRelock(true); setFilesUnlocked(false); };
+    window.addEventListener('mela-relock', now);
+    return () => { clearInterval(t); window.removeEventListener('mela-relock', now); };
+  }, []);
 
   useEffect(() => {
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
@@ -106,9 +127,9 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           </section>
         )}
 
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} />}
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} />}
         {tab === 'report' && <Report {...shared} items={items} />}
-        {tab === 'route' && <Route {...shared} onCheckIn={(d) => { setTripDraft(d); setTab('trip'); }} />}
+        {tab === 'route' && <Route {...shared} onKeepAwake={onKeepAwake} onCheckIn={(d) => { setTripDraft(d); setTab('trip'); }} />}
         {tab === 'trip' && <SafeTrip {...shared} draft={tripDraft} />}
         {tab === 'help' && <Help {...shared} />}
       </main>
@@ -120,7 +141,12 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             type="button"
             className={tab === x.id ? 'tab on' : 'tab'}
             aria-current={tab === x.id ? 'page' : undefined}
-            onClick={() => { setTab(x.id); setShowSettings(false); setTripDraft(null); }}
+            onClick={() => {
+              setTab(x.id);
+              setShowSettings(false);
+              setTripDraft(null);
+              if (x.id !== 'records') setFilesUnlocked(false); // leaving Records hides the files again
+            }}
           >
             <Icon name={x.icon} size={24} />
             <span>{s[x.label]}</span>
@@ -129,6 +155,14 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       </nav>
 
       {toast && <p className="toast" role="status">{toast}</p>}
+
+      {relock && (
+        <Relock
+          s={s}
+          onOk={() => { lastPin.current = Date.now(); setRelock(false); }}
+          onExit={onExit}
+        />
+      )}
     </div>
   );
 }
