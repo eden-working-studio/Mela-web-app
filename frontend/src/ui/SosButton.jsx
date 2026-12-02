@@ -1,44 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { onSosChange, stopSos } from '../lib/sos.js';
-import { getContacts } from '../lib/trips.js';
 import { checkPin } from '../lib/pin.js';
-import { POLICE, EWLA_PHONE, SHORT_CODE } from '../lib/numbers.js';
+import { SHORT_CODE } from '../lib/numbers.js';
 import Icon from './Icon.jsx';
 
 const HOLD_MS = 3000; // must be held, so a pocket tap never starts it
 
-// The emergency block at the top of Home:
-//   1. Hold for SOS (silent recording, sent by itself)
-//   2. Can't speak? Call the short code: silent, records, sent to police
-//   3. Call and speak: police, EWLA, the people she trusts (her Check-in contacts)
-export function Emergency({ s, cryptoKey, onSos }) {
-  const [contacts, setContacts] = useState([]);
-  useEffect(() => {
-    if (cryptoKey) getContacts(cryptoKey).then(setContacts);
-  }, [cryptoKey]);
-
+// The emergency block at the top of Home: hold for SOS, and below it the short code
+// that does the same from any phone when she cannot open Mela. (All calling is in Help.)
+export function Emergency({ s, onSos }) {
   return (
     <section className="sos-card" aria-label={s.emergencyTitle}>
       <SosHold s={s} onTrigger={onSos} />
-
-      <a className="silent-call" href={`tel:${SHORT_CODE}`}>
-        <span className="silent-icon"><Icon name="phone" size={22} /></span>
-        <span className="row-text">
-          <strong>{s.cantSpeakTitle.replace('{code}', SHORT_CODE)}</strong>
-          <span>{s.cantSpeakText}</span>
-        </span>
+      <a className="code-note" href={`tel:${SHORT_CODE}`}>
+        <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>
+        <span>{s.sosCodeNote.replace(/\{code\}/g, SHORT_CODE)}</span>
       </a>
-
-      <p className="call-label">{s.callAndSpeak}</p>
-      <div className="call-row">
-        <a className="call-chip" href={`tel:${POLICE}`}><Icon name="police" size={18} /> {s.policeShort}</a>
-        <a className="call-chip" href={`tel:${EWLA_PHONE}`}><Icon name="scale" size={18} /> EWLA</a>
-        {contacts.slice(0, 3).map((c) => (
-          <a key={c.phone} className="call-chip" href={`tel:${c.phone}`}>
-            <span className="mini-avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span> {c.name}
-          </a>
-        ))}
-      </div>
     </section>
   );
 }

@@ -1,63 +1,106 @@
-import { getMeta } from '../lib/db.js';
+import { useEffect, useState } from 'react';
 import { getLocation } from '../lib/location.js';
-import { send } from '../lib/outbox.js';
+import { getContacts } from '../lib/trips.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE } from '../lib/numbers.js';
+import { PLACES, metres } from '../help/places.js';
 import Icon from '../ui/Icon.jsx';
 
-import { HELP_LINE, SHORT_CODE, POLICE, GBV_LINE } from '../lib/numbers.js';
+// Where to go, by what she needs (FR-3.15: the 72-hour window comes first).
+const NEEDS = [
+  { id: 'health', icon: 'health', title: 'needHurtTitle', lead: 'needHurtLead', text: 'in72Text' },
+  { id: 'police', icon: 'police', title: 'needDangerTitle', lead: 'needDangerLead', text: null },
+  { id: 'legal', icon: 'scale', title: 'needLawTitle', lead: 'needLawLead', text: null },
+];
+const KIND = { midwife: 'kindMidwife', healthCentre: 'kindHealthCentre', hospital: 'kindHospital', policeStation: 'kindPolice', legalOffice: 'kindLegal' };
+const distance = (m) => (m < 1000 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`);
 
-// Help tab: one-tap calls, the silent help line (FR-4.8), and 72-hour guidance (FR-3.15).
-export default function Help({ s, decoy }) {
-  // FR-4.8: vibrate once (no text), send exact location, then open the dialler with the number filled in.
-  async function callForHelp() {
-    navigator.vibrate?.(200);
-    if (!decoy) {
-      const location = await getLocation(3000);
-      // Queued: links her next call from this phone to this exact location on the server.
-      send('/api/help/call-intent', { deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
-    }
-    window.location.href = `tel:${HELP_LINE}`;
-  }
+// Help tab: call and speak, then where to get help (health first within 72 hours,
+// police, legal help), each with the nearest places.
+export default function Help({ s, lang, cryptoKey }) {
+  const [contacts, setContacts] = useState([]);
+  const [here, setHere] = useState(null);
+  const [open, setOpen] = useState(null); // which need shows its places
+
+  useEffect(() => {
+    if (cryptoKey) getContacts(cryptoKey).then(setContacts);
+  }, [cryptoKey]);
+
+  // Her location is used only on this phone, to sort places by distance. Nothing is sent.
+  useEffect(() => {
+    if (open && !here) getLocation(4000).then((l) => l && setHere([l.lng, l.lat]));
+  }, [open, here]);
+
+  const name = (x) => x[lang] ?? (lang === 'ti' ? x.am : x.en);
+  const placesFor = (id) => {
+    const list = PLACES[id].map((p) => ({ ...p, away: here && p.at ? metres(here, p.at) : null }));
+    // Midwife first (she comes to you), then nearest first.
+    return list.sort((a, b) => (a.at === null ? -1 : b.at === null ? 1 : (a.away ?? 0) - (b.away ?? 0)));
+  };
 
   return (
-    <div className="help-grid">
-      <div>
-      <button type="button" className="sos" onClick={callForHelp}>
-        <span className="sos-icon"><Icon name="phone" size={28} /></span>
-        {s.callForHelp}
-      </button>
-      <p className="hint">{s.callForHelpHint}</p>
-
-      <ul className="list" aria-label={s.help}>
-        <li>
-          <a className="list-row" href={`tel:${GBV_LINE}`}>
-            <span className="arch small-arch"><Icon name="phone" size={20} /></span>
-            <span className="row-text"><strong>{GBV_LINE}</strong><span>{s.helpLine}</span></span>
-            <Icon name="chevron" size={20} className="chev" />
-          </a>
-        </li>
-        <li>
-          <a className="list-row" href={`tel:${POLICE}`}>
-            <span className="arch small-arch"><Icon name="police" size={20} /></span>
-            <span className="row-text"><strong>{POLICE}</strong><span>{s.police}</span></span>
-            <Icon name="chevron" size={20} className="chev" />
-          </a>
-        </li>
-      </ul>
-      </div>
-
-      <section className="code-card glass">
-        <span className="arch"><Icon name="phone" size={26} /></span>
-        <div>
-          <h2>{s.codeTitle.replace('{code}', SHORT_CODE)}</h2>
-          <p className="hint">{s.codeText.replace('{code}', SHORT_CODE)}</p>
-          <a className="with-icon call-code" href={`tel:${SHORT_CODE}`}><Icon name="phone" size={18} /> {s.callCode.replace('{code}', SHORT_CODE)}</a>
+    <>
+      <section className="call-card glass">
+        <h2>{s.callAndSpeak}</h2>
+        <div className="call-row">
+          <a className="call-chip" href={`tel:${POLICE}`}><Icon name="police" size={18} /> {s.policeShort} {POLICE}</a>
+          <a className="call-chip" href={`tel:${EWLA_PHONE}`}><Icon name="scale" size={18} /> EWLA</a>
+          <a className="call-chip" href={`tel:${GBV_LINE}`}><Icon name="phone" size={18} /> {s.gbvShort} {GBV_LINE}</a>
+          {contacts.slice(0, 3).map((c) => (
+            <a key={c.phone} className="call-chip" href={`tel:${c.phone}`}>
+              <span className="mini-avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span> {c.name}
+            </a>
+          ))}
         </div>
       </section>
 
-      <section className="card info">
-        <h2>{s.in72}</h2>
-        <p>{s.in72Text}</p>
+      <h2 className="section-title">{s.whereToGo}</h2>
+      <div className="needs">
+        {NEEDS.map((n, i) => (
+          <section key={n.id} className={`need glass${i === 0 ? ' first' : ''}`}>
+            <div className="need-head">
+              <span className="arch"><Icon name={n.icon} size={26} /></span>
+              <div>
+                <h3>{s[n.title]}</h3>
+                <p className="need-lead">{s[n.lead].replace('{police}', POLICE)}</p>
+              </div>
+            </div>
+            {n.text && <p className="hint">{s[n.text]}</p>}
+            <button
+              type="button"
+              className="with-icon need-btn"
+              aria-expanded={open === n.id}
+              onClick={() => setOpen(open === n.id ? null : n.id)}
+            >
+              <Icon name="pin" size={18} /> {open === n.id ? s.hideNearby : s.showNearby}
+            </button>
+            {open === n.id && (
+              <ul className="places">
+                {placesFor(n.id).map((p) => (
+                  <li key={p.phone} className="place">
+                    <span className="row-text">
+                      <strong>{name(p.name)}</strong>
+                      <span>{s[KIND[p.kind]]}, {name(p.area)}{p.away !== null ? `, ${distance(p.away)}` : ''}</span>
+                    </span>
+                    <a className="call-btn" href={`tel:${p.phone}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
+                      <Icon name="phone" size={18} /> {s.callBtn}
+                    </a>
+                  </li>
+                ))}
+                <li className="hint demo-note">{s.demoPlaces}</li>
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <section className="code-card glass">
+        <span className="arch"><Icon name="mic" size={26} /></span>
+        <div>
+          <h2>{s.codeTitle.replace('{code}', SHORT_CODE)}</h2>
+          <p className="hint">{s.sosCodeLine}</p>
+          <a className="with-icon call-code" href={`tel:${SHORT_CODE}`}><Icon name="phone" size={18} /> {s.callCode.replace('{code}', SHORT_CODE)}</a>
+        </div>
       </section>
-    </div>
+    </>
   );
 }

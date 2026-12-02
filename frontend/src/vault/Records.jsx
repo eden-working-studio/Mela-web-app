@@ -109,7 +109,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
   return (
     <>
-      <Emergency s={s} cryptoKey={cryptoKey} onSos={onSos} />
+      <Emergency s={s} onSos={onSos} />
 
       <section className="capture-panel" aria-label={s.captureTitle}>
         <p className="capture-title">{s.captureTitle}</p>

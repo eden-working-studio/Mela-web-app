@@ -733,6 +733,40 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .pin-tip .icon { color: var(--ember); margin-top: 2px; }
 .pin-tip p { margin: 0; font-size: 15px; }
 
+
+/* Home: the short code under SOS */
+.code-note {
+  display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px 14px;
+  border-radius: 18px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--glass-edge);
+  color: var(--ink); text-decoration: none; font-size: 14.5px; line-height: 1.4;
+}
+.code-badge {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 8px 12px; border-radius: 999px;
+  background: var(--ink); color: var(--white); font-weight: 700; font-size: 17px;
+}
+
+/* Help: call and speak, where to get help */
+.call-card { padding: 18px 18px 20px; margin-bottom: 26px; border-radius: var(--r-lg); }
+.call-card h2 { margin-bottom: 12px; }
+.section-title { font-size: 21px; margin: 0 4px 12px; }
+.needs { display: grid; gap: 14px; margin-bottom: 22px; }
+.need { padding: 18px; border-radius: var(--r-lg); }
+.need.first { border: 2px solid var(--flame); }
+.need-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 8px; }
+.need-head .arch { flex: none; width: 48px; height: 56px; }
+.need-head h3 { margin: 0 0 4px; font-size: 18px; }
+.need-lead { margin: 0; font-weight: 700; }
+.need-btn { margin-top: 6px; }
+.places { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.place { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.75); border: 1px solid var(--glass-line); }
+.call-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 6px 16px;
+  border-radius: 999px; background: var(--flame); color: var(--ink); font-weight: 700; text-decoration: none;
+}
+@media (min-width: 900px) {
+  .needs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+}
+
 /* ==========================================================================
    Motion: one gentle movement when something new appears; nothing moves by itself.
    (Turned off for people who ask their phone for reduced motion.)
