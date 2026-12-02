@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip } from '../lib/trips.js';
 import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
+import { POLICE } from '../lib/numbers.js';
 
 const DURATIONS = [30, 60, 120, 180];
 const PING_MS = 2 * 60_000;
@@ -121,9 +122,17 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
 
   return (
     <>
-      <section className="ci-intro glass">
-        <span className="arch"><Icon name="shield" size={28} /></span>
-        <p>{s.tripIntro}</p>
+      {/* How it works, in three steps: the alert goes out by SMS from Mela's server. */}
+      <section className="ci-hero">
+        <div className="ci-hero-head">
+          <span className="ci-hero-ico"><Icon name="shield" size={28} /></span>
+          <h2>{s.ciHowTitle}</h2>
+        </div>
+        <ol className="ci-steps">
+          <li><span>1</span>{s.ciStep1}</li>
+          <li><span>2</span>{s.ciStep2}</li>
+          <li><span>3</span>{s.ciStep3}</li>
+        </ol>
       </section>
 
       <form className="form cols" onSubmit={submit}>
@@ -298,12 +307,21 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       {overdue && <p className="error">{s.overdue}</p>}
       <p className={trip.serverOk ? 'status ok' : 'status error'}>
         <Icon name={trip.serverOk ? 'shield' : 'wait'} size={18} />
-        {trip.serverOk ? s.protectedOk : s.notProtected}
+        {/* Online but no answer = Mela's server is not reachable (not "no internet"). */}
+        {trip.serverOk ? s.protectedOk : navigator.onLine ? s.serverUnreachable : s.notProtected}
       </p>
-      <p className="trip-facts">
-        <span><Icon name={trip.mode === 'car' ? 'car' : 'pin'} size={18} /> {trip.mode === 'car' ? `${trip.plate} ${trip.colour || ''}` : trip.place}</span>
-        <span><Icon name="user" size={18} /> {trip.contacts?.map((c) => c.name).join(', ')}</span>
-      </p>
+
+      <div className="sms-box">
+        <p className="sms-to-label">{s.smsGoesTo}</p>
+        <div className="sms-to">
+          {trip.contacts?.map((c) => (
+            <span key={c.phone} className="sms-chip"><span className="mini-avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>{c.name}</span>
+          ))}
+          <span className="sms-chip police"><Icon name="police" size={16} /> {s.policeShort} {POLICE}</span>
+        </div>
+        <p className="sms-to-label">{s.smsPreviewTitle}</p>
+        <p className="sms-bubble">{smsText(s, trip)}</p>
+      </div>
 
       {askPin ? (
         <form className="form" onSubmit={confirmPin}>
@@ -325,4 +343,15 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       )}
     </section>
   );
+}
+
+// The SMS Mela's server sends if she does not check in in time (shown to her as a preview).
+// It never names her: her contacts know who she is, and anyone else reading it learns little.
+function smsText(s, trip) {
+  const time = new Date(trip.deadlineAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const details = trip.mode === 'car'
+    ? s.detailsCar.replace('{type}', s[trip.vehicleType] || '').replace('{plate}', trip.plate || '').replace('{colour}', trip.colour ? `, ${trip.colour}` : '')
+    : s.detailsPlace.replace('{place}', trip.place || '').replace('{person}', trip.person ? s.withPerson.replace('{person}', trip.person) : '');
+  const where = trip.location ? `osm.org/?mlat=${trip.location.lat.toFixed(5)}&mlon=${trip.location.lng.toFixed(5)}` : s.whereUnknown;
+  return s.smsText.replace('{time}', time).replace('{details}', details).replace('{where}', where).replace('{police}', POLICE);
 }
