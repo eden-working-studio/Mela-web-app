@@ -5,6 +5,7 @@ import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
 import PinSheet from '../ui/PinSheet.jsx';
 import { Emergency } from '../ui/SosButton.jsx';
+import { ReportFlow } from './Report.jsx';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -53,12 +54,13 @@ function useObjectUrl(blob) {
 // Records tab (FR-2): capture evidence, "Keep this?", and a gallery of kept files.
 // Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
 // This is also the home screen: SOS first, then free legal help, then capture and files.
-export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos, onReport }) {
+export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos }) {
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [filter, setFilter] = useState('all');
   const [asking, setAsking] = useState(null); // id she tapped while files were locked
   const [viewing, setViewing] = useState(null); // id open in the viewer
   const [deleting, setDeleting] = useState(null); // id waiting for the PIN before it is deleted
+  const [reporting, setReporting] = useState(false); // the glass report card is open
 
   // While the camera or microphone is on, the 3-minute PIN check waits (it would interrupt the recording).
   useEffect(() => {
@@ -189,7 +191,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
         <div>
           <h2>{s.homeReportTitle}</h2>
           <p className="hint">{s.homeReportText}</p>
-          <button type="button" className="primary with-icon" onClick={onReport}><Icon name="send" size={18} /> {s.homeReportBtn}</button>
+          <button type="button" className="primary with-icon" onClick={() => setReporting(true)}><Icon name="send" size={18} /> {s.homeReportBtn}</button>
         </div>
       </section>
 
@@ -199,6 +201,20 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
           onCancel={() => setAsking(null)}
           onOk={() => { onUnlock(); setViewing(asking); setAsking(null); }}
         />
+      )}
+
+      {/* Report right here on Home, in a glass card over the page (no second page). */}
+      {reporting && (
+        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="home-report">
+          <div className="sheet glass report-sheet">
+            <header className="report-sheet-head">
+              <span className="arch"><Icon name="scale" size={26} /></span>
+              <h2 id="home-report">{s.homeReportBtn}</h2>
+              <button type="button" className="round" aria-label={s.close} onClick={() => setReporting(false)}><Icon name="close" size={20} /></button>
+            </header>
+            <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} preset={['ewla']} compact onDone={() => setReporting(false)} />
+          </div>
+        </div>
       )}
 
       {deleting && (

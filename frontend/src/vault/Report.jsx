@@ -8,16 +8,10 @@ const NO_CONTACT = { method: 'app', phone: '', safeTime: 'anytime', visitDate: '
 const METHODS = ['call', 'sms', 'visit'];
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Report tab (FR-3). Kept as short as possible:
-//   1. who gets it, what happened (optional), which files → Send
-//   2. "Thank you" + OPTIONAL: a phone number and a safe time to call.
-// The phone number is asked only after sending, because asking first can scare her away.
-// `preset`: receivers chosen before she arrives here (the home screen's "Report to EWLA").
-export default function Report({ s, lang, cryptoKey, decoy, flash, items, preset }) {
-  const [form, setForm] = useState(() => (preset ? { ...EMPTY, receivers: preset } : EMPTY));
-  const [done, setDone] = useState(null); // { id, sent } after sending
-  const [error, setError] = useState('');
+// Report tab (FR-3): what EWLA is, the report itself, and her earlier reports.
+export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
   const [reports, setReports] = useState([]);
+  const receiverName = (r) => (r === 'ewla' ? s.ewla : s.policeStation);
 
   useEffect(() => {
     if (!cryptoKey) return undefined;
@@ -28,48 +22,10 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items, preset
     return () => window.removeEventListener('online', refresh);
   }, [cryptoKey]);
 
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const receiverName = (r) => (r === 'ewla' ? s.ewla : s.policeStation);
-
-  async function submit(e) {
-    e.preventDefault();
-    if (form.receivers.length === 0) return setError(s.chooseReceiver);
-    setError('');
-    let id = null;
-    let sent = false;
-    if (!decoy) {
-      const attached = items.filter((it) => form.itemIds.includes(it.id));
-      const created = await createReport(cryptoKey, { ...form, items: attached, contact: NO_CONTACT });
-      const updated = await flushReports(cryptoKey);
-      setReports(updated);
-      id = created.id;
-      sent = updated.find((r) => r.id === id)?.status === 'sent';
-    }
-    setDone({ id, sent, to: form.receivers.map(receiverName).join(', ') });
-    setForm(EMPTY);
-    return undefined;
-  }
-
   async function withdraw(id) {
     if (!window.confirm(s.withdrawConfirm)) return;
     await withdrawReport(cryptoKey, id);
     setReports(await listReports(cryptoKey));
-  }
-
-  if (done) {
-    return (
-      <ThankYou
-        s={s}
-        done={done}
-        onSave={async (contact) => {
-          if (!decoy && done.id) setReports(await updateReportContact(cryptoKey, done.id, contact));
-          flash(s.contactSaved);
-          setDone(null);
-        }}
-        onSkip={() => setDone(null)}
-      />
-    );
   }
 
   return (
@@ -83,50 +39,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items, preset
         </div>
       </section>
 
-      <form className="form cols" onSubmit={submit}>
-        <div className="form-col">
-          <fieldset className="card">
-            <legend className="ci-legend"><Icon name="send" size={20} /> {s.sendTo}</legend>
-            <div className="pick-list">
-              {['ewla', 'police'].map((r) => {
-                const on = form.receivers.includes(r);
-                return (
-                  <button key={r} type="button" className={on ? 'pick on' : 'pick'} aria-pressed={on} onClick={() => set({ receivers: toggle(form.receivers, r) })}>
-                    <span className="arch small-arch"><Icon name={r === 'ewla' ? 'scale' : 'police'} size={20} /></span>
-                    <span className="row-text"><strong>{receiverName(r)}</strong></span>
-                    <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <label htmlFor="desc">
-            {s.whatHappened}
-            <textarea id="desc" rows={4} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-          </label>
-        </div>
-
-        <div className="form-col">
-          <fieldset className="card">
-            <legend className="ci-legend"><Icon name="records" size={20} /> {s.attach}</legend>
-            {items.length === 0 && <p className="hint">{s.noRecordsToAttach}</p>}
-            <div className="pick-list">
-              {items.map((it) => {
-                const on = form.itemIds.includes(it.id);
-                return (
-                  <button key={it.id} type="button" className={on ? 'pick on' : 'pick'} aria-pressed={on} onClick={() => set({ itemIds: toggle(form.itemIds, it.id) })}>
-                    <span className="arch small-arch"><Icon name={TYPE_ICON[it.type]} size={20} /></span>
-                    <span className="row-text"><strong>{s[TYPE_LABEL[it.type]]}</strong><span>{formatDate(it.capturedAt, lang)}</span></span>
-                    <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="primary wide-btn with-icon"><Icon name="send" size={20} /> {s.sendReport}</button>
-        </div>
-      </form>
+      <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} onReports={setReports} />
 
       {reports.length > 0 && (
         <section className="my-reports" aria-label={s.myReports}>
@@ -151,8 +64,117 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items, preset
   );
 }
 
+// The report itself, used in the Report tab AND in the glass card on Home. Kept short:
+//   1. who gets it, what happened (optional), which files → Send
+//   2. "Thank you" + OPTIONAL: a phone number and a safe time to call.
+// The phone number is asked only after sending, because asking first can scare her away.
+// compact = inside the Home card (one column). onDone = the card can close.
+export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, preset, compact = false, onDone, onReports }) {
+  const [form, setForm] = useState(() => (preset ? { ...EMPTY, receivers: preset } : EMPTY));
+  const [done, setDone] = useState(null); // { id, sent, to } after sending
+  const [error, setError] = useState('');
+
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const receiverName = (r) => (r === 'ewla' ? s.ewla : s.policeStation);
+
+  async function submit(e) {
+    e.preventDefault();
+    if (form.receivers.length === 0) return setError(s.chooseReceiver);
+    setError('');
+    let id = null;
+    let sent = false;
+    if (!decoy) {
+      const attached = items.filter((it) => form.itemIds.includes(it.id));
+      const created = await createReport(cryptoKey, { ...form, items: attached, contact: NO_CONTACT });
+      const updated = await flushReports(cryptoKey);
+      onReports?.(updated);
+      id = created.id;
+      sent = updated.find((r) => r.id === id)?.status === 'sent';
+    }
+    setDone({ id, sent, to: form.receivers.map(receiverName).join(', ') });
+    setForm(preset ? { ...EMPTY, receivers: preset } : EMPTY);
+    return undefined;
+  }
+
+  if (done) {
+    const finish = () => { setDone(null); onDone?.(); };
+    return (
+      <ThankYou
+        s={s}
+        done={done}
+        compact={compact}
+        onSave={async (contact) => {
+          if (!decoy && done.id) onReports?.(await updateReportContact(cryptoKey, done.id, contact));
+          flash(s.contactSaved);
+          finish();
+        }}
+        onSkip={finish}
+      />
+    );
+  }
+
+  const receivers = (
+    <fieldset className={compact ? 'plain' : 'card'}>
+      <legend className="ci-legend"><Icon name="send" size={20} /> {s.sendTo}</legend>
+      <div className="pick-list">
+        {['ewla', 'police'].map((r) => {
+          const on = form.receivers.includes(r);
+          return (
+            <button key={r} type="button" className={on ? 'pick on' : 'pick'} aria-pressed={on} onClick={() => set({ receivers: toggle(form.receivers, r) })}>
+              <span className="arch small-arch"><Icon name={r === 'ewla' ? 'scale' : 'police'} size={20} /></span>
+              <span className="row-text"><strong>{receiverName(r)}</strong></span>
+              <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+  const files = (
+    <fieldset className={compact ? 'plain' : 'card'}>
+      <legend className="ci-legend"><Icon name="records" size={20} /> {s.attach}</legend>
+      {items.length === 0 && <p className="hint">{s.noRecordsToAttach}</p>}
+      <div className="pick-list">
+        {items.map((it) => {
+          const on = form.itemIds.includes(it.id);
+          return (
+            <button key={it.id} type="button" className={on ? 'pick on' : 'pick'} aria-pressed={on} onClick={() => set({ itemIds: toggle(form.itemIds, it.id) })}>
+              <span className="arch small-arch"><Icon name={TYPE_ICON[it.type]} size={20} /></span>
+              <span className="row-text"><strong>{s[TYPE_LABEL[it.type]]}</strong><span>{formatDate(it.capturedAt, lang)}</span></span>
+              <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+  const what = (
+    <label htmlFor={compact ? 'desc-home' : 'desc'}>
+      {s.whatHappened}
+      <textarea id={compact ? 'desc-home' : 'desc'} rows={compact ? 3 : 4} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+    </label>
+  );
+  const sendBtn = (
+    <>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" className="primary wide-btn with-icon"><Icon name="send" size={20} /> {s.sendReport}</button>
+    </>
+  );
+
+  if (compact) {
+    return <form className="form" onSubmit={submit}>{receivers}{files}{what}{sendBtn}</form>;
+  }
+  return (
+    <form className="form cols" onSubmit={submit}>
+      <div className="form-col">{receivers}{what}</div>
+      <div className="form-col">{files}{sendBtn}</div>
+    </form>
+  );
+}
+
 // After sending: thank her, then OFFER (never require) a way for them to reach her.
-function ThankYou({ s, done, onSave, onSkip }) {
+function ThankYou({ s, done, compact, onSave, onSkip }) {
   const [c, setC] = useState({ ...NO_CONTACT, method: 'call' });
   const [error, setError] = useState('');
   const setContact = (patch) => setC((x) => ({ ...x, ...patch }));
@@ -167,7 +189,7 @@ function ThankYou({ s, done, onSave, onSkip }) {
   }
 
   return (
-    <section className="card thanks narrow">
+    <section className={compact ? 'thanks' : 'card thanks narrow'}>
       <span className="thanks-mark"><Icon name="check" size={34} /></span>
       <h2>{s.thanksTitle}</h2>
       <p className="hint">{(done.sent ? s.thanksSent : s.thanksQueued).replace('{to}', done.to)}</p>

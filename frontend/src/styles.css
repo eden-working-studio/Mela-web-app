@@ -722,6 +722,15 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .thanks-form { text-align: left; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--glass-line); }
 .thanks-form h3 { margin: 0; font-size: 18px; }
 
+/* Report card on Home (glass sheet) */
+.report-sheet { max-width: 560px; max-height: 88vh; overflow-y: auto; text-align: left; padding-top: 18px; }
+.report-sheet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.report-sheet-head .arch { flex: none; width: 44px; height: 52px; }
+.report-sheet-head h2 { flex: 1; margin: 0; font-size: 20px; }
+.report-sheet-head .round { width: 42px; height: 42px; }
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.report-sheet .thanks { padding: 6px 0 0; }
+
 /* Sheets with a list of choices */
 .stack { display: grid; gap: 10px; margin-top: 14px; }
 .stack button { width: 100%; }

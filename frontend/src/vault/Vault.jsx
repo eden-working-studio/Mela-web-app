@@ -77,7 +77,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const current = TABS.find((x) => x.id === tab);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? s.greetMorning : hour < 18 ? s.greetAfternoon : s.greetEvening;
-  const [reportPreset, setReportPreset] = useState(null);
 
   // SOS: start the secret recording, then straight back to the calculator.
   function sos() {
@@ -144,8 +143,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
 
         <SosBanner s={s} />
         <div key={tab} className="screen-in">
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} onSos={sos} onReport={() => { setReportPreset(['ewla']); setTab('report'); }} />}
-        {tab === 'report' && <Report {...shared} items={items} preset={reportPreset} />}
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} onSos={sos} />}
+        {tab === 'report' && <Report {...shared} items={items} />}
         {tab === 'route' && <Route {...shared} onKeepAwake={onKeepAwake} />}
         {tab === 'trip' && <SafeTrip {...shared} />}
         {tab === 'help' && <Help {...shared} />}
@@ -162,7 +161,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             onClick={() => {
               setTab(x.id);
               setShowSettings(false);
-              setReportPreset(null);
               if (x.id !== 'records') setFilesUnlocked(false); // leaving Records hides the files again
             }}
           >
