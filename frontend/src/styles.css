@@ -359,7 +359,9 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
     grid-template-areas: 'nav main';
     min-height: 100vh;
   }
-  .panel { grid-area: main; max-width: 1080px; margin: 0; padding: 36px 48px 56px; }
+  .panel { grid-area: main; max-width: none; margin: 0; padding: 36px 48px 56px; }
+  /* The top bar reaches the right edge; the content keeps a readable width. */
+  .panel > *:not(.topbar) { max-width: 1080px; }
   .bar { margin: 0 0 28px; }
   .bar h1 { font-size: 34px; }
 
@@ -851,6 +853,21 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .files-card.open { margin-bottom: 14px; }
 .turn-down { transform: rotate(90deg); transition: transform 0.2s ease; }
 .files-open { margin-bottom: 26px; animation: screen-in 0.25s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* My reports (folder) */
+.reports-card { margin-top: 28px; }
+.reports-card .files-logo { color: var(--ember); }
+.report-list { display: grid; gap: 12px; }
+.report-item { padding: 16px 18px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
+.report-item-head { display: flex; align-items: center; gap: 12px; }
+.report-desc { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.7); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.report-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.meta-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; background: rgba(28, 27, 26, 0.06); }
+.meta-chip.ok { background: rgba(30, 122, 70, 0.12); color: var(--good); }
+.meta-chip.waiting { background: rgba(242, 157, 56, 0.18); color: var(--ember); }
+.report-note { margin: 8px 0 0; font-size: 14px; }
+.danger-ico { color: var(--danger); }
+@media (min-width: 900px) { .report-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
 
 /* Report: goes to EWLA */
 .to-ewla {

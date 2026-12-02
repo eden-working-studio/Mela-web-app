@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createReport, listReports, flushReports, withdrawReport, updateReportContact } from '../lib/reports.js';
 import { TYPE_ICON, TYPE_LABEL, formatDate } from './Records.jsx';
 import Icon from '../ui/Icon.jsx';
+import PinSheet from '../ui/PinSheet.jsx';
 import { EWLA_PHONE, pretty } from '../lib/numbers.js';
 
 // Reports from her documents go to EWLA only (SOS and 731 go to the police AND EWLA).
@@ -24,11 +25,8 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
     return () => window.removeEventListener('online', refresh);
   }, [cryptoKey]);
 
-  async function withdraw(id) {
-    if (!window.confirm(s.withdrawConfirm)) return;
-    await withdrawReport(cryptoKey, id);
-    setReports(await listReports(cryptoKey));
-  }
+  const [open, setOpen] = useState(false); // My reports opened (after the PIN)
+  const [asking, setAsking] = useState(null); // { open } or { withdraw: id } waiting for the PIN
 
   return (
     <>
@@ -44,24 +42,62 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 
       <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} onReports={setReports} />
 
+      {/* My reports: a folder like "My files". Tap → PIN → the reports open below. */}
       {reports.length > 0 && (
-        <section className="my-reports" aria-label={s.myReports}>
-          <h2>{s.myReports}</h2>
-          <div className="report-grid">
-            {reports.map((r) => (
-              <article key={r.id} className="card">
-                <p><strong>{r.receivers.map(receiverName).join(', ')}</strong></p>
-                <p className="hint">{formatDate(r.createdAt, lang)}</p>
-                <p className={r.status === 'sent' ? 'status ok' : 'status hint'}>
-                  <Icon name={r.status === 'sent' ? 'check' : 'wait'} size={18} />
-                  {r.status === 'sent' ? s.statusSent : s.statusWaiting}
-                </p>
-                {r.caseCode && <p className="hint">{s.caseCode}: {r.caseCode}</p>}
-                <button type="button" className="danger" onClick={() => withdraw(r.id)}>{s.withdraw}</button>
-              </article>
-            ))}
-          </div>
+        <button type="button" className={open ? 'files-card reports-card open' : 'files-card reports-card'} aria-expanded={open} onClick={() => (open ? setOpen(false) : setAsking({ open: true }))}>
+          <span className="files-logo"><Icon name="send" size={30} /></span>
+          <span className="files-text">
+            <strong>{s.myReports}</strong>
+            <span>{s.filesCardText}</span>
+          </span>
+          <span className="files-go" aria-hidden="true"><Icon name={open ? 'chevron' : 'lock'} size={20} className={open ? 'turn-down' : ''} /></span>
+        </button>
+      )}
+
+      {open && (
+        <section className="files-open report-list" aria-label={s.myReports}>
+          {reports.map((r) => (
+            <article key={r.id} className="report-item">
+              <header className="report-item-head">
+                <span className="arch small-arch"><Icon name={r.receivers.includes('police') ? 'police' : 'scale'} size={20} /></span>
+                <span className="row-text">
+                  <strong>{r.receivers.map(receiverName).join(', ')}</strong>
+                  <span>{formatDate(r.createdAt, lang)}</span>
+                </span>
+                <button type="button" className="icon-btn danger-ico" aria-label={s.withdraw} onClick={() => setAsking({ withdraw: r.id })}>
+                  <Icon name="trash" size={18} />
+                </button>
+              </header>
+              {r.description && <p className="report-desc">{r.description}</p>}
+              <div className="report-meta">
+                {r.items?.length > 0 && <span className="meta-chip"><Icon name="records" size={15} /> {s.filesAttached.replace('{n}', r.items.length)}</span>}
+                {r.status === 'sent'
+                  ? <span className="meta-chip ok"><Icon name="check" size={15} /> {s.statusSent}{r.caseCode ? `, ${r.caseCode}` : ''}</span>
+                  : <span className="meta-chip waiting"><Icon name="wait" size={15} /> {s.savedOnPhone}</span>}
+              </div>
+              {r.status !== 'sent' && <p className="hint report-note">{s.sendsWhenOnline}</p>}
+            </article>
+          ))}
         </section>
+      )}
+
+      {asking && (
+        <PinSheet
+          s={s}
+          title={asking.withdraw ? s.withdrawPinTitle : s.filesLocked}
+          text={asking.withdraw ? s.withdrawConfirm : s.filesLockedText}
+          okLabel={asking.withdraw ? s.withdraw : s.openFiles}
+          danger={Boolean(asking.withdraw)}
+          onCancel={() => setAsking(null)}
+          onOk={async () => {
+            if (asking.withdraw) {
+              await withdrawReport(cryptoKey, asking.withdraw);
+              setReports(await listReports(cryptoKey));
+              flash(s.withdrawn);
+            } else setOpen(true);
+            setAsking(null);
+          }}
+        />
       )}
     </>
   );

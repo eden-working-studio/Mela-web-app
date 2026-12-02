@@ -292,6 +292,11 @@ const en = {
   filesCardText: "Locked with your PIN. Tap to open.",
   offerContact: "Add your phone number if you want them to call you and help (optional)",
   approxPlace: "approximate",
+  filesAttached: "Attached: {n}",
+  savedOnPhone: "Saved on this phone",
+  sendsWhenOnline: "Not sent yet. It goes to EWLA by itself the next time you open Mela with internet.",
+  withdrawPinTitle: "Enter your PIN to withdraw",
+  withdrawn: "Report withdrawn",
 };
 
 const am = {
@@ -585,6 +590,11 @@ const am = {
   filesCardText: "በፒንዎ ተቆልፏል። ለመክፈት ይንኩ።",
   offerContact: "እንዲደውሉልዎና እንዲረዱዎ ከፈለጉ ስልክ ቁጥርዎን ያክሉ (አማራጭ)",
   approxPlace: "ግምታዊ",
+  filesAttached: "{n} ፋይሎች",
+  savedOnPhone: "በዚህ ስልክ ላይ ተቀምጧል",
+  sendsWhenOnline: "ገና አልተላከም። በሚቀጥለው ጊዜ መላን በኢንተርኔት ሲከፍቱ በራሱ ለEWLA ይላካል።",
+  withdrawPinTitle: "ለመሰረዝ ፒንዎን ያስገቡ",
+  withdrawn: "ሪፖርቱ ተሰርዟል",
 };
 
 const om = {
@@ -878,6 +888,11 @@ const om = {
   filesCardText: "PIN keessaniin cufameera. Banuuf tuqaa.",
   offerContact: "Akka isinitti bilbilanii isin gargaaran yoo barbaaddan lakkoofsa bilbila keessanii dabalaa (filannoo)",
   approxPlace: "tilmaamaan",
+  filesAttached: "Faayilii {n}",
+  savedOnPhone: "Bilbila kana irratti olkaa'ameera",
+  sendsWhenOnline: "Ammaaf hin ergamne. Yeroo itti aanu Mela interneetiin yoo bantan ofiin EWLA-tti ergama.",
+  withdrawPinTitle: "Deebifachuuf PIN keessan galchaa",
+  withdrawn: "Gabaasni deebi'eera",
 };
 
 const ti = {
@@ -1171,6 +1186,11 @@ const ti = {
   filesCardText: "ብምስጢራዊ ቁጽርኹም ተዓጽዩ። ንምኽፋት ጠውቑ።",
   offerContact: "ክድውሉልኩምን ክሕግዙኹምን እንተደሊኹም ቁጽሪ ስልክኹም ወስኹ (ኣማራጺ)",
   approxPlace: "ግምታዊ",
+  filesAttached: "{n} ፋይላት",
+  savedOnPhone: "ኣብዚ ስልኪ ተዓቂቡ",
+  sendsWhenOnline: "ገና ኣይተላእከን። ዝቕጽል ግዜ መላ ብኢንተርነት ምስ ከፈትኩም ባዕሉ ናብ EWLA ይለኣኽ።",
+  withdrawPinTitle: "ንምስሓብ ምስጢራዊ ቁጽርኹም ኣእትዉ",
+  withdrawn: "ጸብጻብ ተሰሒቡ",
 };
 
 export const LANGS = { en, am, om, ti };
