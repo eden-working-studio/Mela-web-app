@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { loadAll } from '../lib/evidence.js';
-import { getMeta, setMeta, wipeAll } from '../lib/db.js';
+import { getMeta, setMeta } from '../lib/db.js';
 import Icon from '../ui/Icon.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
@@ -9,7 +9,6 @@ import SafeTrip from './SafeTrip.jsx';
 import Help from './Help.jsx';
 import Route from './Route.jsx';
 import Relock from './Relock.jsx';
-import PinSheet from '../ui/PinSheet.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
 import { startSos, onSosSaved } from '../lib/sos.js';
 
@@ -67,12 +66,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     setTimeout(() => setToast(''), 2200);
   }
 
-  // Delete everything: only after her PIN, so nobody else can destroy her evidence.
-  const [wiping, setWiping] = useState(false);
-  async function wipe() {
-    if (!decoy) await wipeAll();
-    onExit();
-  }
 
   const current = TABS.find((x) => x.id === tab);
   const hour = new Date().getHours();
@@ -136,8 +129,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
               {s.locationConsent}
             </label>
             <p className="hint">{s.quickExitTip}</p>
-            <p className="hint">{s.wipeHint}</p>
-            <button type="button" className="danger" onClick={() => setWiping(true)}>{s.wipe}</button>
           </section>
         )}
 
@@ -171,10 +162,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       </nav>
 
       {toast && <p className="toast" role="status">{toast}</p>}
-
-      {wiping && (
-        <PinSheet s={s} title={s.wipePinTitle} text={s.wipeConfirm} okLabel={s.wipe} danger onCancel={() => setWiping(false)} onOk={wipe} />
-      )}
 
       {relock && (
         <Relock
