@@ -264,7 +264,7 @@ const en = {
   saveContact: "Save",
   skip: "Skip",
   contactSaved: "Saved. They will contact you safely.",
-  sosCodeNote: "Can't open Mela? Call {code} from any phone. It works like SOS: it records sound for 3 minutes and sends it to the police and EWLA.",
+  sosCodeNote: "Can't open Mela? Call {code} from any phone and say nothing. Like SOS, it records sound for 3 minutes and sends it to the police and EWLA.",
   gbvShort: "GBV line",
   whereToGo: "Where to get help",
   needHurtTitle: "Hurt or attacked in the last 72 hours?",
@@ -282,7 +282,10 @@ const en = {
   kindLegal: "Legal aid office",
   demoPlaces: "Demo list: the team adds the real places and numbers.",
   callBtn: "Call",
-  sosCodeLine: "From any phone. Like SOS, it records sound for 3 minutes and sends it to the police and EWLA.",
+  sosCodeLine: "From any phone. No one answers and you don't need to talk: like SOS, it records sound for 3 minutes and sends it to the police and EWLA.",
+  cantSpeakHead: "When you can't speak",
+  cantSpeakSub: "No one answers and you don't need to talk. It records what is happening and sends it to the police and EWLA.",
+  callAndSpeakSub: "To talk to someone now.",
 };
 
 const am = {
@@ -548,7 +551,7 @@ const am = {
   saveContact: "አስቀምጥ",
   skip: "ዝለል",
   contactSaved: "ተቀምጧል። በደህንነት ያገኙዎታል።",
-  sosCodeNote: "መላን መክፈት አልቻሉም? ከማንኛውም ስልክ {code} ይደውሉ። እንደ SOS ይሰራል፦ ለ3 ደቂቃ ድምፅ ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
+  sosCodeNote: "መላን መክፈት አልቻሉም? ከማንኛውም ስልክ {code} ደውለው ምንም አይናገሩ። እንደ SOS ለ3 ደቂቃ ድምፅ ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
   gbvShort: "የጥቃት መስመር",
   whereToGo: "እርዳታ የት ያገኛሉ",
   needHurtTitle: "ባለፉት 72 ሰዓታት ጉዳት ወይም ጥቃት ደርሶብዎታል?",
@@ -566,7 +569,10 @@ const am = {
   kindLegal: "የሕግ ድጋፍ ቢሮ",
   demoPlaces: "የማሳያ ዝርዝር፦ ቡድኑ እውነተኛ ቦታዎችንና ቁጥሮችን ያስገባል።",
   callBtn: "ደውል",
-  sosCodeLine: "ከማንኛውም ስልክ። እንደ SOS ለ3 ደቂቃ ድምፅ ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
+  sosCodeLine: "ከማንኛውም ስልክ። ማንም አይመልስም፤ መናገር አያስፈልግዎትም፦ እንደ SOS ለ3 ደቂቃ ድምፅ ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
+  cantSpeakHead: "መናገር በማይችሉበት ጊዜ",
+  cantSpeakSub: "ማንም አይመልስም፤ መናገር አያስፈልግዎትም። የሚሆነውን ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
+  callAndSpeakSub: "አሁን ከሰው ጋር ለመነጋገር።",
 };
 
 const om = {
@@ -832,7 +838,7 @@ const om = {
   saveContact: "Olkaa'i",
   skip: "Darbi",
   contactSaved: "Olkaa'ameera. Nagaan isin qunnamu.",
-  sosCodeNote: "Mela banuu hin dandeenyee? Bilbila kamiin iyyuu {code} bilbilaa. Akka SOS hojjeta: daqiiqaa 3f sagalee waraabee poolisii fi EWLA-tti erga.",
+  sosCodeNote: "Mela banuu hin dandeenyee? Bilbila kamiin iyyuu {code} bilbilaatii homaa hin dubbatinaa. Akka SOS, daqiiqaa 3f sagalee waraabee poolisii fi EWLA-tti erga.",
   gbvShort: "Sarara GBV",
   whereToGo: "Gargaarsa eessatti argattu",
   needHurtTitle: "Sa'aatii 72 darban keessatti miidhamtanii ykn haleelamtanii?",
@@ -850,7 +856,10 @@ const om = {
   kindLegal: "Waajjira gargaarsa seeraa",
   demoPlaces: "Tarree agarsiisaa: gareen bakkeewwanii fi lakkoofsota dhugaa ni galcha.",
   callBtn: "Bilbili",
-  sosCodeLine: "Bilbila kamiin iyyuu. Akka SOS, daqiiqaa 3f sagalee waraabee poolisii fi EWLA-tti erga.",
+  sosCodeLine: "Bilbila kamiin iyyuu. Namni deebisu hin jiru, dubbachuunis hin barbaachisu: akka SOS, daqiiqaa 3f sagalee waraabee poolisii fi EWLA-tti erga.",
+  cantSpeakHead: "Yeroo dubbachuu hin dandeenye",
+  cantSpeakSub: "Namni deebisu hin jiru, dubbachuunis isin hin barbaachisu. Waan ta'aa jiru waraabee poolisii fi EWLA-tti erga.",
+  callAndSpeakSub: "Amma nama waliin dubbachuuf.",
 };
 
 const ti = {
@@ -1116,7 +1125,7 @@ const ti = {
   saveContact: "ዓቅብ",
   skip: "ሕለፍ",
   contactSaved: "ተዓቂቡ። ብሰላም ክረኽቡኹም እዮም።",
-  sosCodeNote: "መላ ክትከፍቱ ኣይከኣልኩምን? ካብ ዝኾነ ስልኪ {code} ደውሉ። ከም SOS ይሰርሕ፦ ን3 ደቒቕ ድምጺ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
+  sosCodeNote: "መላ ክትከፍቱ ኣይከኣልኩምን? ካብ ዝኾነ ስልኪ {code} ደዊልኩም ዋላ ሓንቲ ኣይትዛረቡ። ከም SOS ን3 ደቒቕ ድምጺ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
   gbvShort: "መስመር ዓመጽ",
   whereToGo: "ሓገዝ ኣበይ ትረኽቡ",
   needHurtTitle: "ኣብ ዝሓለፈ 72 ሰዓት ተጎዲእኩም ወይ ተጠቒዕኩም?",
@@ -1134,7 +1143,10 @@ const ti = {
   kindLegal: "ቤት ጽሕፈት ሕጋዊ ሓገዝ",
   demoPlaces: "ናይ መርኣያ ዝርዝር፦ ጉጅለ ሓቀኛ ቦታታትን ቁጽርታትን ክእትው እዩ።",
   callBtn: "ደውል",
-  sosCodeLine: "ካብ ዝኾነ ስልኪ። ከም SOS ን3 ደቒቕ ድምጺ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
+  sosCodeLine: "ካብ ዝኾነ ስልኪ። ዝምልስ የለን፤ ክትዛረቡ ኣየድልየኩምን፦ ከም SOS ን3 ደቒቕ ድምጺ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
+  cantSpeakHead: "ክትዛረቡ ኣብ ዘይትኽእሉሉ ግዜ",
+  cantSpeakSub: "ዝምልስ የለን፤ ክትዛረቡ ኣየድልየኩምን። ዝኸውን ዘሎ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
+  callAndSpeakSub: "ሕጂ ምስ ሰብ ንምዝራብ።",
 };
 
 export const LANGS = { en, am, om, ti };

@@ -6,11 +6,16 @@ import Icon from './Icon.jsx';
 
 const HOLD_MS = 3000; // must be held, so a pocket tap never starts it
 
-// The emergency block at the top of Home: hold for SOS, and below it the short code
-// that does the same from any phone when she cannot open Mela. (All calling is in Help.)
+// The emergency block at the top of Home, for when she CANNOT SPEAK: nobody answers,
+// it records and sends by itself. Hold for SOS, and below it the short code that does
+// the same from any phone. (Calling to talk to a person is in Help: "Call and speak".)
 export function Emergency({ s, onSos }) {
   return (
-    <section className="sos-card" aria-label={s.emergencyTitle}>
+    <section className="sos-card" aria-labelledby="cant-speak">
+      <div className="cant-speak">
+        <h2 id="cant-speak">{s.cantSpeakHead}</h2>
+        <p>{s.cantSpeakSub}</p>
+      </div>
       <SosHold s={s} onTrigger={onSos} />
       <a className="code-note" href={`tel:${SHORT_CODE}`}>
         <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>

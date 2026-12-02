@@ -734,6 +734,12 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .pin-tip p { margin: 0; font-size: 15px; }
 
 
+/* Home: "When you can't speak" heading of the emergency card */
+.cant-speak { margin: 0 2px 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(198, 40, 40, 0.15); }
+.cant-speak h2 { font-size: 20px; margin: 0 0 4px; color: #9b1c1c; }
+.cant-speak p { margin: 0; font-size: 15px; }
+.call-card .call-sub { margin: -6px 0 12px; }
+
 /* Home: the short code under SOS */
 .code-note {
   display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px 14px;

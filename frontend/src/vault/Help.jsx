@@ -41,6 +41,7 @@ export default function Help({ s, lang, cryptoKey }) {
     <>
       <section className="call-card glass">
         <h2>{s.callAndSpeak}</h2>
+        <p className="hint call-sub">{s.callAndSpeakSub}</p>
         <div className="call-row">
           <a className="call-chip" href={`tel:${POLICE}`}><Icon name="police" size={18} /> {s.policeShort} {POLICE}</a>
           <a className="call-chip" href={`tel:${EWLA_PHONE}`}><Icon name="scale" size={18} /> EWLA</a>
