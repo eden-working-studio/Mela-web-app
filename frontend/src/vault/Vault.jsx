@@ -7,10 +7,12 @@ import Records from './Records.jsx';
 import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
 import Help from './Help.jsx';
+import Route from './Route.jsx';
 
 const TABS = [
   { id: 'records', icon: 'records', label: 'tabRecords', title: 'vaultTitle' },
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
+  { id: 'route', icon: 'route', label: 'tabRoute', title: 'routeTitle' },
   { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
   { id: 'help', icon: 'help', label: 'tabHelp', title: 'helpTitle' },
 ];
@@ -25,6 +27,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
+  const [tripDraft, setTripDraft] = useState(null); // filled in from the Route tab
 
   useEffect(() => {
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
@@ -103,7 +106,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
 
         {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} />}
         {tab === 'report' && <Report {...shared} items={items} />}
-        {tab === 'trip' && <SafeTrip {...shared} />}
+        {tab === 'route' && <Route {...shared} onCheckIn={(d) => { setTripDraft(d); setTab('trip'); }} />}
+        {tab === 'trip' && <SafeTrip {...shared} draft={tripDraft} />}
         {tab === 'help' && <Help {...shared} />}
       </main>
 
@@ -114,7 +118,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             type="button"
             className={tab === x.id ? 'tab on' : 'tab'}
             aria-current={tab === x.id ? 'page' : undefined}
-            onClick={() => { setTab(x.id); setShowSettings(false); }}
+            onClick={() => { setTab(x.id); setShowSettings(false); setTripDraft(null); }}
           >
             <Icon name={x.icon} size={24} />
             <span>{s[x.label]}</span>

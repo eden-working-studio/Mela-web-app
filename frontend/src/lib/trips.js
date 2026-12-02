@@ -1,4 +1,4 @@
-// Safe Trip (FR-8). The real timer runs on the SERVER, so the alert still goes out
+// Check-in (FR-8). The real timer runs on the SERVER, so the alert still goes out
 // if her phone is switched off or taken. The phone only starts, updates and cancels it.
 import { getSecure, setSecure } from './secure.js';
 import { postJson } from './api.js';

@@ -7,9 +7,9 @@ const DURATIONS = [30, 60, 120];
 const PING_MS = 2 * 60_000;
 const RETRY_MS = 30_000;
 
-// Safe Trip tab (FR-8): before a ride or a meeting, set a time. If she does not end the trip
+// Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not end the trip
 // with her PIN in time, the SERVER alerts her contacts and the police with her last location.
-export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
+export default function SafeTrip({ s, cryptoKey, decoy, flash, draft }) {
   const [trip, setTrip] = useState(null);
   const [contacts, setContacts] = useState([]);
 
@@ -46,15 +46,16 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
       />
     );
   }
-  return <TripForm s={s} contacts={contacts} onContacts={updateContacts} onStart={start} />;
+  return <TripForm s={s} draft={draft} contacts={contacts} onContacts={updateContacts} onStart={start} />;
 }
 
-function TripForm({ s, contacts, onContacts, onStart }) {
-  const [mode, setMode] = useState('car');
-  const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: '', person: '', note: '' });
+// `draft` comes from the Route tab: { place, note, minutes } for the route she chose.
+function TripForm({ s, draft, contacts, onContacts, onStart }) {
+  const [mode, setMode] = useState(draft ? 'place' : 'car');
+  const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: draft?.place ?? '', person: '', note: draft?.note ?? '' });
   const [chosen, setChosen] = useState([]); // contact phones
-  const [minutes, setMinutes] = useState(60);
-  const [custom, setCustom] = useState('');
+  const [minutes, setMinutes] = useState(draft ? 'custom' : 60);
+  const [custom, setCustom] = useState(draft ? String(draft.minutes) : '');
   const [error, setError] = useState('');
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
