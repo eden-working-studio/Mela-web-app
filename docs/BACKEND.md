@@ -1,0 +1,306 @@
+# Mela backend: what to build
+
+This is the plan for Mela's server. The front end (the React web app in `frontend/`) is finished
+and **already calls the endpoints below**. Build them exactly as written, and the app starts to work end to end.
+
+- Stack: **Python 3.11+, FastAPI, SQLite** (simple for the hackathon; can move to PostgreSQL later).
+- Runs on **http://localhost:8000**. The front end's dev server already forwards every `/api/...` call there
+  (see `frontend/vite.config.js`), so there is no CORS setup.
+- All times are **ISO 8601 in UTC** (`2026-12-05T09:30:00Z`). All bodies are **JSON**.
+
+---
+
+## 1. What the server must do
+
+| # | Job | Why it needs a server |
+|---|-----|------------------------|
+| 1 | **Receive alerts** (SOS, emergency PIN) | Police and EWLA must see them at once |
+| 2 | **Receive reports** to EWLA | The phone keeps them until the server says "got it" |
+| 3 | **Run the Check-in timer** and **send the SMS** if she does not check in | Must work even if her phone is off or taken |
+| 4 | **731 silent line**: answer, record 3 minutes, send to police and EWLA | Works from any phone, without the app |
+| 5 | **Partner dashboards** for EWLA and police | Staff see alerts, reports and trips |
+| 6 | (later) **Search places and routes** for Navigate | So no outside company sees where she goes |
+
+---
+
+## 2. Rules that apply to every endpoint
+
+1. **Answer with HTTP 200 and JSON** (at least `{}`) when the request is accepted.
+2. **Accept the same request twice.** The phone has an offline queue (`frontend/src/lib/outbox.js`):
+   if it gets no answer, it sends the same request again later. Use the `id` in the body:
+   if you already have it, return 200 again and change nothing. **Never return an error for a duplicate**,
+   or the phone keeps retrying forever.
+3. Any non-2xx answer means "try again later" to the phone. Only use 4xx/5xx for real problems.
+4. `deviceId` is a random ID made on the phone. It is **not** her name or phone number. Do not ask for her name.
+5. `location` is either `null` or `{ "lat": 9.0108, "lng": 38.7613, "accuracy": 20 }` (accuracy in metres).
+6. Store as little as possible, and never log message bodies (they contain what happened to her).
+
+---
+
+## 3. Endpoints the front end already calls
+
+### 3.1 Alerts (SOS and emergency PIN)
+
+**`POST /api/alerts`**: something is wrong *now*.
+
+```json
+{
+  "id": "6f1c…",                       // only for SOS (so it can be cancelled); may be missing
+  "source": "sos",                     // sos | duress_pin | duress_pin_files | duress_pin_recheck
+  "deviceId": "b2a9…",
+  "location": { "lat": 9.0108, "lng": 38.7613, "accuracy": 20 },
+  "at": "2026-12-05T09:30:00Z"
+}
+```
+
+Server: save it, show it **at the top of the police and EWLA dashboards**, and send an SMS to the
+police alert number (setting `POLICE_ALERT_PHONE`). `duress_*` means she was forced to type her PIN:
+treat it like SOS. If there is no `id`, make one.
+Answer: `{ "id": "<alert id>" }`
+
+**`POST /api/alerts/cancel`**: she stopped the SOS with her PIN ("false alarm").
+
+```json
+{ "id": "6f1c…", "at": "2026-12-05T09:31:10Z" }
+```
+
+Server: mark the alert *cancelled by her*, keep it in the list (greyed out), and do not send more SMS.
+
+> SOS also creates a **report** to `["police","ewla"]` with the 3-minute recording (see 3.2).
+
+### 3.2 Reports to EWLA
+
+**`POST /api/reports`**
+
+```json
+{
+  "id": "a41e…",
+  "createdAt": "2026-12-05T09:40:00Z",
+  "receivers": ["ewla"],               // documents: ["ewla"]; SOS: ["police","ewla"]
+  "description": "He threatened me again…",   // may be ""
+  "items": [                           // metadata of attached files (the files themselves: 3.3)
+    { "id": "c7…", "type": "photo", "mime": "image/jpeg", "note": "",
+      "capturedAt": "2026-12-05T09:12:00Z", "timeZone": "Africa/Addis_Ababa",
+      "location": null, "sha256": "3938d202…", "size": 184233, "imported": null }
+  ],
+  "contact": { "method": "app", "phone": "", "safeTime": "anytime", "visitDate": "", "codeWord": "" },
+  "status": "waiting",
+  "caseCode": null,
+  "deviceId": "b2a9…"
+}
+```
+
+Server: save it, give it a short **case code** that staff can say on the phone (e.g. `MEL-4821`),
+and show it in the EWLA dashboard (and the police one if `"police"` is in `receivers`).
+Answer: `{ "caseCode": "MEL-4821" }`. The app then shows "Sent".
+
+`type` is `photo | audio | video | note`. `sha256` is the seal made on the phone at capture time:
+**store it**, so later anyone can prove the file was not changed.
+
+**`POST /api/reports/{id}/contact`**: she added a way to reach her *after* sending (optional).
+
+```json
+{ "contact": { "method": "call", "phone": "0911223344", "safeTime": "evening", "visitDate": "", "codeWord": "clinic" } }
+```
+
+`method` is `call | sms | visit | app`. `visitDate` is `YYYY-MM-DD` for an in-person appointment.
+Staff must only call in her `safeTime` and must say her `codeWord`, never "EWLA" or "police".
+
+### 3.3 Report files (new: front end still to be connected)
+
+The phone keeps the files encrypted. The server needs a way to receive them:
+
+**`POST /api/reports/{id}/files/{itemId}`**: body is the raw file bytes, header `Content-Type` = the item's `mime`.
+Check that `sha256(body)` equals the item's `sha256`; if not, answer `400`. Accept the same file twice.
+
+When this is ready, tell the front-end owner: `frontend/src/lib/reports.js` (the `TODO(backend step)`)
+will upload each attached file after the report is accepted.
+
+### 3.4 Check-in (timer + SMS)
+
+**`POST /api/trips`**: she started a check-in.
+
+```json
+{
+  "id": "e93b…",
+  "mode": "car",                       // car | place
+  "plate": "3-A12345", "colour": "white", "vehicleType": "vtTaxi",   // car only
+  "place": "", "person": "",                                         // place only
+  "note": "",
+  "contacts": [ { "name": "Hana", "phone": "0911223344" } ],
+  "minutes": 60,
+  "startedAt": "2026-12-05T09:30:00Z",
+  "deadlineAt": "2026-12-05T10:30:00Z",
+  "location": { "lat": 9.0108, "lng": 38.7613, "accuracy": 20 },
+  "deviceId": "b2a9…"
+}
+```
+
+Server: save it. When `deadlineAt` passes and the trip was **not cancelled**, send the SMS below
+to **every contact and to the police alert number**, and mark the trip `alerted`.
+`vehicleType` is one of `vtTaxi | vtRide | vtBajaj | vtBus | vtOther`.
+
+| Endpoint | Body | Server does |
+|----------|------|-------------|
+| `POST /api/trips/{id}/extend` | `{ "minutes": 30 }` | `deadlineAt += minutes` |
+| `POST /api/trips/{id}/location` | `{ "location": {…} }` | keep as "last known place" (sent about every 2 minutes) |
+| `POST /api/trips/{id}/cancel` | `{ "duress": false, "location": {…}, "at": "…" }` | `duress: false` → stop the timer, no SMS. **`duress: true`** (she typed the emergency PIN) → send the SMS **now** |
+
+**The SMS** (the app shows her this exact preview, see `smsText()` in `frontend/src/vault/SafeTrip.jsx`):
+
+```
+Mela safety alert: your contact did not check in by 10:30. She was in a Taxi, plate 3-A12345, white.
+Last known place: osm.org/?mlat=9.01080&mlon=38.76130. Please call her, or the police on 991.
+```
+
+Never put her name in it. Use the **last location** received (from `/location`), else the start location.
+
+**The timer must survive a server restart.** Do not keep it only in memory. Keep `deadlineAt` in the
+database and run a loop every 30 seconds:
+`SELECT trips WHERE status='active' AND deadlineAt <= now()` → send SMS → set `status='alerted'`.
+
+### 3.5 731 silent line (works without the app)
+
+She calls 731 (or, for the demo, a normal phone number), says nothing, and the line:
+
+1. answers **silently** (no greeting, no beep),
+2. **records 3 minutes**, then hangs up,
+3. saves the recording with the caller's number and time,
+4. creates an **alert + report** to `["police","ewla"]` (like SOS), with the recording attached,
+5. sends an SMS to the police alert number: "Mela 731 silent call from 09xx… at 10:02. Recording in the dashboard."
+
+How to connect phone calls to the server: the telephony provider (or the demo phone, see 4.2) calls
+your webhook, for example `POST /api/voice/incoming` when the call starts and
+`POST /api/voice/recording` when the recording is ready. The exact body depends on the provider you choose.
+
+> A real short code like **731** must be approved by **Ethio telecom**. For the hackathon demo, use a
+> normal SIM number and say "731" in the pitch.
+
+### 3.6 Partner dashboards (staff only)
+
+Staff log in; she never does. Suggested endpoints (the dashboard pages are a front-end task still to do):
+
+| Endpoint | For |
+|----------|-----|
+| `POST /api/staff/login` `{ "username", "password" }` → `{ "token" }` | EWLA / police / 24-hour line staff |
+| `GET /api/staff/alerts?status=open` | live alerts, newest first, with map location |
+| `GET /api/staff/reports?receiver=ewla` | reports for this partner |
+| `GET /api/staff/reports/{id}` | one report with its files, seal check and contact rules |
+| `PATCH /api/staff/reports/{id}` `{ "status": "accepted" \| "closed", "note" }` | case handling |
+| `GET /api/staff/trips?phone=0911…` | police: find a trip by a contact's phone number |
+| `GET /api/staff/files/{itemId}` | download a file (only for staff of a receiver of that report) |
+
+Rules: passwords hashed (`bcrypt`), token on every staff request, **EWLA staff see only EWLA reports**,
+police see only police reports and alerts, and every view/download is written to an **audit log**.
+
+### 3.7 Later: places and routes (privacy)
+
+Today Navigate calls OpenStreetMap's public servers directly (`frontend/src/route/routing.js`).
+Later add two pass-through endpoints so outside servers never see her:
+
+- `GET /api/places/search?q=Piassa&lat=9.01&lng=38.76` → forwards to Nominatim, returns the same list
+- `GET /api/routes/walk?from=38.76,9.01&to=38.75,9.03` → forwards to the OSRM foot router
+
+---
+
+## 4. Sending SMS and receiving calls
+
+### 4.1 One small module for SMS
+
+Write `send_sms(phone, text)` in one file, with **two versions** chosen by a setting:
+
+- `SMS_MODE=console`: just prints the SMS (for coding and tests),
+- `SMS_MODE=gateway`: really sends it.
+
+Everyone codes against `console`. Only the SMS owner works on `gateway`.
+
+### 4.2 Choosing the real SMS / call service
+
+Check these with your team and mentors; prices and Ethiopian support change, so confirm before building.
+
+| Option | Good | Watch out |
+|--------|------|-----------|
+| **Android phone + local SIM + an SMS-gateway app** (open-source apps exist that let a server send SMS through the phone) | Cheap, works with Ethio telecom or Safaricom SIMs, good for a demo | The phone must stay on and charged |
+| **SMS provider API** (a company that sends SMS for you) | Reliable, no phone needed | Check it delivers to Ethiopian numbers, and the cost |
+| **Ethio telecom** short code + bulk SMS | The real 731 | Needs approval and time; not for the hackathon |
+
+For the 731 demo, the same Android phone can **auto-answer and record** calls to its number, then
+upload the recording to `POST /api/voice/recording`.
+
+---
+
+## 5. Data (tables)
+
+```
+alerts   (id, source, device_id, lat, lng, accuracy, at, status[open|cancelled|handled], created_at)
+reports  (id, case_code, receivers, description, contact_json, device_id, created_at, status[new|accepted|closed])
+items    (id, report_id, type, mime, captured_at, time_zone, lat, lng, sha256, size, imported_at, file_path)
+trips    (id, device_id, mode, details_json, contacts_json, started_at, deadline_at,
+          last_lat, last_lng, last_at, status[active|cancelled|alerted], alerted_at)
+calls    (id, caller_phone, started_at, recording_path, alert_id, report_id)
+staff    (id, username, password_hash, partner[ewla|police|line])
+audit    (id, staff_id, action, target_id, at)
+```
+
+Files (recordings, photos) go in a folder outside the code (e.g. `backend/data/files/`), **not** in git.
+
+---
+
+## 6. Folder layout
+
+```
+backend/
+  app/
+    main.py          FastAPI app, includes the routers, starts the timer loop
+    db.py            SQLite connection / models
+    sms.py           send_sms() with console and gateway versions
+    timer.py         the 30-second Check-in loop
+    routers/
+      alerts.py      3.1
+      reports.py     3.2, 3.3
+      trips.py       3.4
+      voice.py       3.5
+      staff.py       3.6
+  tests/             one test file per router (pytest + FastAPI TestClient)
+  requirements.txt   fastapi, uvicorn, pydantic, bcrypt, pytest, httpx
+  .env.example       SMS_MODE, POLICE_ALERT_PHONE, SECRET_KEY (never commit the real .env)
+```
+
+Run: `cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000`
+then, in another terminal, `cd frontend && npm run dev`.
+
+---
+
+## 7. Who does what (5 people)
+
+| Person | Owns | First thing to show working |
+|--------|------|-----------------------------|
+| **1. Team lead** | `main.py`, `db.py`, folder layout, `.env`, merging, connecting the front end, deploy | `uvicorn` runs; the app's Check-in says **"Protected"** |
+| **2. Alerts & reports** | 3.1, 3.2, 3.3 | SOS in the app → alert row in the database; report → app shows **"Sent"** with a case code |
+| **3. Check-in & SMS** | 3.4, `timer.py`, `sms.py` | 2-minute check-in not ended → SMS printed (console), then a real SMS (gateway) |
+| **4. 731 line** | 3.5, the demo phone | Call the demo number, stay silent → recording + alert in the database |
+| **5. Dashboards** | 3.6 API + EWLA / police pages | Staff log in and see the alert from person 2 and the recording from person 4 |
+
+Start order: person 1 makes the skeleton (about 30 minutes) and pushes it. Everyone else then works in their own
+router file, so you rarely touch the same file. Use one branch per person and small pull requests.
+
+---
+
+## 8. How to test each part (with the app open)
+
+1. **Reports:** Home → Report to EWLA → Send. The report in *My reports* changes from "Saved on this phone" to **"Sent"**.
+2. **Check-in:** start one with 30 minutes, then use `POST /api/trips/{id}/extend` with `{"minutes": -29}` from
+   the API docs page (`http://localhost:8000/docs`) to make it due → the SMS appears in the server console.
+3. **Emergency PIN at "I'm OK":** type the emergency PIN → the SMS goes out **at once**.
+4. **SOS:** hold SOS 3 s → alert appears; after 3 minutes a report with the recording appears.
+   (In `npm run dev`, set `window.__melaSosMs = 10000` in the console for a 10-second recording.)
+5. **Offline:** stop the server, send a report, start the server again → it arrives by itself within 30 seconds.
+6. **Duplicates:** send the same `POST /api/reports` body twice → still one report, both answers 200.
+
+---
+
+## 9. Not in this version
+
+- USSD menus (from the SRS): keep for after the hackathon.
+- Real Ethio telecom short code 731 (needs approval).
+- Pushing replies from EWLA back into the app (today staff reach her by call/SMS/visit, as she chose).
