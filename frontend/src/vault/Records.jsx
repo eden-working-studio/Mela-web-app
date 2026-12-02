@@ -3,6 +3,7 @@ import { makeItem, keep, verify, remove } from '../lib/evidence.js';
 import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
+import { allowHiddenOnce } from '../lib/privacy.js';
 import PinSheet from '../ui/PinSheet.jsx';
 import { Emergency } from '../ui/SosButton.jsx';
 import { ReportFlow } from './Report.jsx';
@@ -82,6 +83,25 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
     flash(s.saved);
   }
 
+  // Photos, videos or voice recordings she already has: copied into Mela, locked with her PIN.
+  // A web app cannot delete the original from the phone's gallery, so the message tells her to.
+  async function importFiles(e) {
+    const files = [...e.target.files];
+    e.target.value = '';
+    const added = [];
+    for (const f of files) {
+      const type = f.type.startsWith('image/') ? 'photo' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : null;
+      if (!type) continue;
+      const item = await makeItem({ type, blob: f, imported: true });
+      if (!decoy) await keep(cryptoKey, item);
+      added.push(item);
+    }
+    if (!decoy && added.length) {
+      setItems((xs) => [...added, ...xs].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt)));
+    }
+    if (added.length) flash(s.importSaved.replace('{n}', added.length));
+  }
+
   // Deleting evidence always needs the PIN, so nobody else can destroy it.
   async function del(id) {
     if (!decoy) await remove(id);
@@ -123,6 +143,10 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
             </button>
           ))}
         </div>
+        <label className="gallery-btn">
+          <Icon name="image" size={20} /> {s.fromGallery}
+          <input type="file" accept="image/*,video/*,audio/*" multiple onClick={allowHiddenOnce} onChange={importFiles} />
+        </label>
       </section>
 
       {items.length === 0 && (
@@ -321,6 +345,7 @@ function ItemBody({ item, s, lang, showSeal }) {
       {item.type === 'note' && <p className="note">{item.note}</p>}
       <dl className="facts">
         <div><dt><Icon name="clock" size={18} /></dt><dd>{formatDate(item.capturedAt, lang)} ({item.timeZone})</dd></div>
+        {item.imported && <div><dt><Icon name="image" size={18} /></dt><dd>{s.importedNote.replace('{date}', formatDate(item.imported, lang))}</dd></div>}
         <div>
           <dt><Icon name="pin" size={18} /></dt>
           <dd>{item.location ? `${item.location.lat.toFixed(5)}, ${item.location.lng.toFixed(5)} (±${item.location.accuracy} m)` : s.noLocation}</dd>

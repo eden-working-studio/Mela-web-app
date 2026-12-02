@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLocation } from '../lib/location.js';
 import { getContacts } from '../lib/trips.js';
-import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE } from '../lib/numbers.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, pretty } from '../lib/numbers.js';
 import { PLACES, metres } from '../help/places.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -42,13 +42,23 @@ export default function Help({ s, lang, cryptoKey }) {
       <section className="call-card glass">
         <h2>{s.callAndSpeak}</h2>
         <p className="hint call-sub">{s.callAndSpeakSub}</p>
-        <div className="call-row">
-          <a className="call-chip" href={`tel:${POLICE}`}><Icon name="police" size={18} /> {s.policeShort} {POLICE}</a>
-          <a className="call-chip" href={`tel:${EWLA_PHONE}`}><Icon name="scale" size={18} /> EWLA</a>
-          <a className="call-chip" href={`tel:${GBV_LINE}`}><Icon name="phone" size={18} /> {s.gbvShort} {GBV_LINE}</a>
+        <div className="call-grid">
+          <a className="call-tile" href={`tel:${GBV_LINE}`}>
+            <span className="call-ico"><Icon name="phone" size={20} /></span>
+            <span className="call-text"><span>{s.gbvFull}</span><strong>{GBV_LINE} <em>{s.tollFree}</em></strong></span>
+          </a>
+          <a className="call-tile" href={`tel:${EWLA_PHONE}`}>
+            <span className="call-ico"><Icon name="scale" size={20} /></span>
+            <span className="call-text"><span>{s.ewlaFull}</span><strong>{pretty(EWLA_PHONE)}</strong></span>
+          </a>
+          <a className="call-tile" href={`tel:${POLICE}`}>
+            <span className="call-ico"><Icon name="police" size={20} /></span>
+            <span className="call-text"><span>{s.policeFull}</span><strong>{POLICE}</strong></span>
+          </a>
           {contacts.slice(0, 3).map((c) => (
-            <a key={c.phone} className="call-chip" href={`tel:${c.phone}`}>
-              <span className="mini-avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span> {c.name}
+            <a key={c.phone} className="call-tile" href={`tel:${c.phone}`}>
+              <span className="call-ico avatar-ico" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
+              <span className="call-text"><span>{c.name}</span><strong>{pretty(c.phone)}</strong></span>
             </a>
           ))}
         </div>
@@ -81,6 +91,7 @@ export default function Help({ s, lang, cryptoKey }) {
                     <span className="row-text">
                       <strong>{name(p.name)}</strong>
                       <span>{s[KIND[p.kind]]}, {name(p.area)}{p.away !== null ? `, ${distance(p.away)}` : ''}</span>
+                      <span className="place-num">{pretty(p.phone)}</span>
                     </span>
                     <a className="call-btn" href={`tel:${p.phone}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
                       <Icon name="phone" size={18} /> {s.callBtn}

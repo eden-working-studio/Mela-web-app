@@ -3,6 +3,7 @@ import { t, LANGS } from '../i18n/strings.js';
 import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta } from '../lib/db.js';
 import Icon from '../ui/Icon.jsx';
+import Logo from '../ui/Logo.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
@@ -81,15 +82,9 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   return (
     <div className="shell">
       <main className="panel">
-        <header className="bar">
-          <div>
-            <h1>{tab === 'records' ? greeting : s[current.title]}</h1>
-            {tab === 'records' && (
-              <p className="sub">
-                <Icon name="lock" size={16} /> {s.lockedWithPin}
-              </p>
-            )}
-          </div>
+        {/* Mela's name and logo: shown only here, behind the PIN. The calculator never shows them. */}
+        <header className="topbar">
+          <span className="brand"><Logo size={30} /><span className="wordmark">Mela</span></span>
           <div className="bar-actions">
             <button type="button" className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
               <Icon name="gear" size={22} />
@@ -100,6 +95,14 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             </button>
           </div>
         </header>
+        <div className="page-head">
+          <h1>{tab === 'records' ? greeting : s[current.title]}</h1>
+          {tab === 'records' && (
+            <p className="sub">
+              <Icon name="lock" size={16} /> {s.lockedWithPin}
+            </p>
+          )}
+        </div>
 
         {showTip && (
           <div className="tip">
@@ -143,6 +146,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       </main>
 
       <nav className="tabs" aria-label="Mela">
+        <span className="side-brand" aria-hidden="true"><Logo size={40} /><span className="wordmark">Mela</span></span>
         {TABS.map((x) => (
           <button
             key={x.id}

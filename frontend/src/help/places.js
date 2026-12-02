@@ -14,7 +14,7 @@ export const PLACES = {
     { kind: 'policeStation', name: { en: 'Piassa Police Station (demo)', am: 'ፒያሳ ፖሊስ ጣቢያ (ማሳያ)' }, area: { en: 'Piassa', am: 'ፒያሳ' }, at: [38.7508, 9.0336], phone: '+251900000021' },
   ],
   legal: [
-    { kind: 'legalOffice', name: { en: 'EWLA head office (demo)', am: 'የEWLA ዋና ቢሮ (ማሳያ)' }, area: { en: 'Addis Ababa', am: 'አዲስ አበባ' }, at: [38.7578, 9.0205], phone: '+251900000001' },
+    { kind: 'legalOffice', name: { en: 'EWLA Legal Aid', am: 'EWLA የሕግ ድጋፍ' }, area: { en: 'Addis Ababa', am: 'አዲስ አበባ' }, at: null, phone: '+251115508394' }, // EWLA Legal Aid line (office location: TODO)
   ],
 };
 

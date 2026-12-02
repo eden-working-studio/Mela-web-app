@@ -282,6 +282,13 @@ const en = {
   cantSpeakHead: "When you can't speak",
   cantSpeakSub: "No one answers and you don't need to talk. It records what is happening and sends it to the police and EWLA.",
   callAndSpeakSub: "To talk to someone now.",
+  fromGallery: "Add from gallery",
+  importSaved: "{n} added to Mela and locked with your PIN. The originals are still in your phone's gallery: delete them there if you want.",
+  importedNote: "Added from the phone's gallery: {date}",
+  gbvFull: "National GBV line",
+  ewlaFull: "EWLA legal aid",
+  policeFull: "Police emergency",
+  tollFree: "free",
 };
 
 const am = {
@@ -565,6 +572,13 @@ const am = {
   cantSpeakHead: "መናገር በማይችሉበት ጊዜ",
   cantSpeakSub: "ማንም አይመልስም፤ መናገር አያስፈልግዎትም። የሚሆነውን ይቀዳል እና ለፖሊስና ለEWLA ይልካል።",
   callAndSpeakSub: "አሁን ከሰው ጋር ለመነጋገር።",
+  fromGallery: "ከጋለሪ ያክሉ",
+  importSaved: "{n} ወደ መላ ተጨምረው በፒንዎ ተቆልፈዋል። ዋናዎቹ አሁንም በስልክዎ ጋለሪ ውስጥ አሉ፤ ከፈለጉ እዚያ ይሰርዟቸው።",
+  importedNote: "ከስልኩ ጋለሪ የተጨመረ፦ {date}",
+  gbvFull: "ብሔራዊ የጥቃት መስመር",
+  ewlaFull: "EWLA የሕግ ድጋፍ",
+  policeFull: "የፖሊስ አደጋ ጊዜ",
+  tollFree: "ነፃ",
 };
 
 const om = {
@@ -848,6 +862,13 @@ const om = {
   cantSpeakHead: "Yeroo dubbachuu hin dandeenye",
   cantSpeakSub: "Namni deebisu hin jiru, dubbachuunis isin hin barbaachisu. Waan ta'aa jiru waraabee poolisii fi EWLA-tti erga.",
   callAndSpeakSub: "Amma nama waliin dubbachuuf.",
+  fromGallery: "Gaalarii irraa dabalaa",
+  importSaved: "{n} Mela-tti dabalamanii PIN keessaniin cufamaniiru. Kanneen jalqabaa ammallee gaalarii bilbila keessanii keessa jiru: yoo barbaaddan achitti haqaa.",
+  importedNote: "Gaalarii bilbilaa irraa kan dabalame: {date}",
+  gbvFull: "Sarara GBV biyyaalessaa",
+  ewlaFull: "Gargaarsa seeraa EWLA",
+  policeFull: "Poolisii yeroo balaa",
+  tollFree: "bilisa",
 };
 
 const ti = {
@@ -1131,6 +1152,13 @@ const ti = {
   cantSpeakHead: "ክትዛረቡ ኣብ ዘይትኽእሉሉ ግዜ",
   cantSpeakSub: "ዝምልስ የለን፤ ክትዛረቡ ኣየድልየኩምን። ዝኸውን ዘሎ ይቐድሕ እሞ ናብ ፖሊስን EWLAን ይሰድድ።",
   callAndSpeakSub: "ሕጂ ምስ ሰብ ንምዝራብ።",
+  fromGallery: "ካብ ጋለሪ ወስኹ",
+  importSaved: "{n} ናብ መላ ተወሲኾም ብምስጢራዊ ቁጽርኹም ተዓጽዮም። እቶም ቀንዲ ገና ኣብ ጋለሪ ስልክኹም ኣለዉ፤ እንተደሊኹም ኣብኡ ደምስስዎም።",
+  importedNote: "ካብ ጋለሪ ስልኪ ዝተወሰኸ፦ {date}",
+  gbvFull: "ሃገራዊ መስመር ዓመጽ",
+  ewlaFull: "EWLA ሕጋዊ ሓገዝ",
+  policeFull: "ህጹጽ ፖሊስ",
+  tollFree: "ናጻ",
 };
 
 export const LANGS = { en, am, om, ti };

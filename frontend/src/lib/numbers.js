@@ -4,4 +4,7 @@ export const POLICE = '991';
 export const GBV_LINE = '7711';
 export const HELP_LINE = '+251900000000'; // TODO: the SIM in the auto-answering phone/modem
 export const SHORT_CODE = '731'; // TODO: the real short code that answers silently and records
-export const EWLA_PHONE = '+251900000001'; // TODO: EWLA's real phone number
+export const EWLA_PHONE = '+251115508394'; // EWLA Legal Aid, as listed on the hackathon page
+
+// Written the way people read and remember it.
+export const pretty = (n) => (n.startsWith('+251') && n.length === 13 ? `+251 ${n.slice(4, 6)} ${n.slice(6, 9)} ${n.slice(9)}` : n);

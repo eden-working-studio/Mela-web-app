@@ -586,7 +586,7 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .people li { display: flex; align-items: center; gap: 6px; }
 .person {
   flex: 1; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px;
-  border-radius: 18px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.6); text-align: left;
+  border-radius: 18px; border: 1.5px solid rgba(28, 27, 26, 0.16); background: rgba(255, 255, 255, 0.9); text-align: left;
 }
 .person.on { border: 2px solid var(--flame); padding: 7px 11px; background: rgba(255, 241, 222, 0.8); }
 .avatar {
@@ -594,7 +594,7 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
   background: var(--ink); color: var(--white); font-weight: 700; font-size: 18px;
 }
 .person.on .avatar { background: var(--flame); color: var(--ink); }
-.tick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--glass-line); }
+.tick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #a8a39b; background: var(--white); }
 .person.on .tick { background: var(--ember); border-color: var(--ember); color: var(--white); }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--stone); }
 .add-person { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -710,8 +710,9 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .pick-list { display: grid; gap: 8px; }
 .pick {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px;
-  border-radius: 18px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.6); text-align: left;
+  border-radius: 18px; border: 1.5px solid rgba(28, 27, 26, 0.16); background: rgba(255, 255, 255, 0.9); text-align: left;
 }
+.pick:hover, .person:hover { border-color: var(--flame); }
 .pick.on { border: 2px solid var(--flame); padding: 7px 11px; background: rgba(255, 241, 222, 0.8); }
 .pick.on .tick { background: var(--ember); border-color: var(--ember); color: var(--white); }
 
@@ -780,6 +781,46 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 }
 @media (min-width: 900px) {
   .needs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+}
+
+
+/* Brand: shown only behind the PIN */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 18px; }
+.brand, .side-brand { display: inline-flex; align-items: center; gap: 8px; }
+.wordmark { font-size: 23px; font-weight: 700; letter-spacing: -0.015em; }
+.page-head { margin-bottom: 22px; }
+.page-head h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.side-brand { display: none; }
+
+/* Add from gallery */
+.gallery-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; margin-top: 16px; border-radius: 999px; cursor: pointer;
+  border: 1.5px dashed rgba(184, 92, 8, 0.45); background: rgba(255, 241, 222, 0.6); font-weight: 700;
+}
+.gallery-btn .icon { color: var(--ember); }
+.gallery-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.gallery-btn:focus-within { outline: 3px solid var(--ember); outline-offset: 2px; }
+
+/* Help: call buttons that show the number */
+.call-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.call-tile {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  color: var(--ink); text-decoration: none;
+}
+.call-ico { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--glow); color: var(--ember); }
+.avatar-ico { background: var(--ink); color: var(--white); font-weight: 700; }
+.call-text { display: flex; flex-direction: column; line-height: 1.25; }
+.call-text > span { font-size: 14px; color: var(--stone); font-weight: 700; }
+.call-text strong { font-size: 19px; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.call-text em { font-style: normal; font-size: 13px; color: var(--good); margin-left: 4px; }
+.place-num { color: var(--ember) !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) {
+  .topbar .brand { visibility: hidden; }
+  .side-brand { display: flex; padding: 0 14px 26px; }
+  .side-brand .wordmark { font-size: 26px; }
+  .page-head h1 { font-size: 34px; }
 }
 
 /* ==========================================================================

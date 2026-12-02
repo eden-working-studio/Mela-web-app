@@ -4,16 +4,19 @@ import { putItem, getAllItems, deleteItem, clearItems } from './db.js';
 import { getLocation } from './location.js';
 
 // Build an unsaved item in memory. Nothing touches storage until keep().
-export async function makeItem({ type, blob, note = '', withLocation = true }) {
+// From the gallery (imported = true): the time is the file's own date, and no location is
+// added, because where she is now is not where the photo was taken.
+export async function makeItem({ type, blob, note = '', withLocation = true, imported = false }) {
   const bytes = blob ? await blob.arrayBuffer() : new TextEncoder().encode(note).buffer;
   return {
     id: crypto.randomUUID(),
     type, // 'photo' | 'audio' | 'video' | 'note'
     mime: blob?.type || 'text/plain',
     note,
-    capturedAt: new Date().toISOString(),
+    capturedAt: new Date(imported && blob?.lastModified ? blob.lastModified : Date.now()).toISOString(),
+    imported: imported ? new Date().toISOString() : null, // when it was added to Mela
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    location: withLocation ? await getLocation() : null,
+    location: withLocation && !imported ? await getLocation() : null,
     sha256: await sha256Hex(bytes),
     size: bytes.byteLength,
     blob: blob || null,

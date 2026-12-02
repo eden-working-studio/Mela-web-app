@@ -5,6 +5,7 @@ import Vault from './vault/Vault.jsx';
 import { isSetUp, checkPin } from './lib/pin.js';
 import { getMeta, setMeta } from './lib/db.js';
 import { getLocation } from './lib/location.js';
+import { hiddenAllowed } from './lib/privacy.js';
 import { send, startOutbox } from './lib/outbox.js';
 import { shakeDetector } from './lib/motion.js';
 
@@ -59,7 +60,7 @@ export default function App() {
       idleTimer.current = setTimeout(() => (keepAwake.current ? reset() : lock()), AUTO_LOCK_MS);
     };
     // Every fast way out → calculator: screen off / app switch, Back, Esc, shaking the phone.
-    const onHide = () => document.visibilityState === 'hidden' && lock();
+    const onHide = () => document.visibilityState === 'hidden' && !hiddenAllowed() && lock();
     const onKey = (e) => e.key === 'Escape' && lock();
     const onMotion = shakeDetector(lock);
     const events = ['pointerdown', 'keydown', 'touchstart'];
