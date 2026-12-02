@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { setupPins, validPin } from '../lib/pin.js';
 import { setMeta } from '../lib/db.js';
+import { askMotionPermission } from '../lib/motion.js';
 
 // First-time setup (FR-1.4): PIN, optional duress PIN, language, location consent.
 export default function Setup({ lang, onLang, onDone, onCancel }) {
@@ -15,14 +16,21 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
 
   async function submit(e) {
     e.preventDefault();
+    askMotionPermission(); // must run inside the tap, before any await (iPhone rule)
     if (!validPin(pin)) return setError(s.pinRule);
     if (pin !== pin2) return setError(s.pinMismatch);
     if (duress && !validPin(duress)) return setError(s.pinRule);
     if (duress && duress === pin) return setError(s.duressSame);
     setBusy(true);
-    const key = await setupPins(pin, duress || null);
-    await setMeta('useLocation', useLocation);
-    onDone(key);
+    try {
+      const key = await setupPins(pin, duress || null);
+      await setMeta('useLocation', useLocation);
+      onDone(key);
+    } catch (err) {
+      console.error(err);
+      setError('Setup failed. Open the app with https:// or on localhost.');
+      setBusy(false);
+    }
   }
 
   const pinInput = (value, set, label, id) => (
@@ -46,6 +54,13 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
         <h1>{s.setupTitle}</h1>
         <button type="button" className="ghost" onClick={onCancel} aria-label={s.exit}>✕</button>
       </header>
+      {!window.isSecureContext && (
+        // Developer warning: on plain http:// (not localhost) the browser disables encryption.
+        <p className="error" role="alert">
+          This page must be opened with https:// (or on localhost). PIN encryption, camera and
+          microphone do not work on plain http://.
+        </p>
+      )}
       <form onSubmit={submit} className="form">
         <label htmlFor="lang">
           {s.language}

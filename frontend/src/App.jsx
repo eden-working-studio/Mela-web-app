@@ -6,8 +6,12 @@ import { isSetUp, checkPin } from './lib/pin.js';
 import { getMeta, setMeta } from './lib/db.js';
 import { getLocation } from './lib/location.js';
 import { send, startOutbox } from './lib/outbox.js';
+import { shakeDetector } from './lib/motion.js';
 
 const AUTO_LOCK_MS = 60_000;
+
+// Explains in the browser console (F12) why the hidden entry did not open. Development only.
+const devLog = (msg) => import.meta.env.DEV && console.info(`[Mela dev] ${msg}`);
 
 async function deviceId() {
   let id = await getMeta('deviceId');
@@ -52,28 +56,50 @@ export default function App() {
       clearTimeout(idleTimer.current);
       idleTimer.current = setTimeout(lock, AUTO_LOCK_MS);
     };
+    // Every fast way out → calculator: screen off / app switch, Back, Esc, shaking the phone.
     const onHide = () => document.visibilityState === 'hidden' && lock();
+    const onKey = (e) => e.key === 'Escape' && lock();
+    const onMotion = shakeDetector(lock);
     const events = ['pointerdown', 'keydown', 'touchstart'];
     events.forEach((e) => window.addEventListener(e, reset));
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('popstate', lock);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('devicemotion', onMotion);
     reset();
     return () => {
       clearTimeout(idleTimer.current);
       events.forEach((e) => window.removeEventListener(e, reset));
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('popstate', lock);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('devicemotion', onMotion);
     };
   }, [screen, lock]);
 
   // Called by the calculator after: hold + → digits → =. Returns true if it opened something.
   async function onSecret(pin) {
+    try {
+      return await openWithPin(pin);
+    } catch (err) {
+      // Never show an error on the calculator (that would reveal the app). Log for developers.
+      console.error('Secret entry failed:', err);
+      return false;
+    }
+  }
+
+  async function openWithPin(pin) {
     if (!(await isSetUp())) {
       openPrivate('setup');
       return true;
     }
-    if (!pin) return false;
+    if (!pin) {
+      devLog('No PIN typed after holding +.');
+      return false;
+    }
     const res = await checkPin(pin);
+    if (res.mode === 'wrong') devLog('Wrong PIN. (5 wrong PINs lock the hidden entry for 5 minutes.)');
+    if (res.mode === 'locked') devLog('Locked for 5 minutes after 5 wrong PINs. To reset: clear site data for this address.');
     if (res.mode === 'vault') {
       setKey(res.key);
       openPrivate('vault');

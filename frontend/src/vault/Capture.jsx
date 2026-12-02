@@ -23,15 +23,20 @@ export function PhotoCapture({ s, onDone, onCancel }) {
 
   useEffect(() => {
     let st;
+    let closed = false; // screen closed before the camera finished starting?
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
       .then((x) => {
+        if (closed) return stopStream(x); // switch it off at once: no camera left running
         st = x;
         setStream(x);
         if (video.current) video.current.srcObject = x;
       })
       .catch(() => setError(s.cameraDenied));
-    return () => stopStream(st);
+    return () => {
+      closed = true;
+      stopStream(st);
+    };
   }, [s.cameraDenied]);
 
   function snap() {
@@ -74,10 +79,12 @@ export function MediaCapture({ kind, s, onDone, onCancel }) {
     let st;
     let tick;
     let limit;
+    let closed = false; // screen closed before the mic/camera finished starting?
     const constraints = kind === 'audio' ? { audio: true } : { audio: true, video: { facingMode: 'environment' } };
     navigator.mediaDevices
       .getUserMedia(constraints)
       .then((x) => {
+        if (closed) return stopStream(x); // switch it off at once: no mic/camera left running
         st = x;
         if (preview.current) preview.current.srcObject = x;
         const mimeType = pickMime(kind);
@@ -95,6 +102,7 @@ export function MediaCapture({ kind, s, onDone, onCancel }) {
       })
       .catch(() => setState('error'));
     return () => {
+      closed = true;
       clearInterval(tick);
       clearTimeout(limit);
       if (recorder.current?.state === 'recording') {
