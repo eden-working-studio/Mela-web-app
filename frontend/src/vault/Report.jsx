@@ -62,7 +62,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 
   if (step === 'review') {
     return (
-      <section className="card">
+      <section className="card narrow">
         <h2>{s.confirmTitle}</h2>
         <dl className="summary">
           <dt>{s.sendTo}</dt><dd>{form.receivers.map(receiverName).join(', ')}</dd>
@@ -86,7 +86,8 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
   return (
     <>
       <p className="hint">{s.reportIntro}</p>
-      <form className="form" onSubmit={review}>
+      <form className="form cols" onSubmit={review}>
+        <div className="form-col">
         <fieldset className="card">
           <legend>{s.sendTo}</legend>
           {['ewla', 'police'].map((r) => (
@@ -112,7 +113,9 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
             </label>
           ))}
         </fieldset>
+        </div>
 
+        <div className="form-col">
         <fieldset className="card">
           <legend>{s.contactHow}</legend>
           {['call', 'sms', 'app'].map((m) => (
@@ -144,11 +147,13 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary">{s.review}</button>
+        </div>
       </form>
 
       {reports.length > 0 && (
-        <section aria-label={s.myReports}>
+        <section className="my-reports" aria-label={s.myReports}>
           <h2>{s.myReports}</h2>
+          <div className="report-grid">
           {reports.map((r) => (
             <article key={r.id} className="card">
               <p><strong>{r.receivers.map(receiverName).join(', ')}</strong></p>
@@ -161,6 +166,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
               <button type="button" className="danger" onClick={() => withdraw(r.id)}>{s.withdraw}</button>
             </article>
           ))}
+          </div>
         </section>
       )}
     </>

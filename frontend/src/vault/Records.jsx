@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { makeItem, keep, verify, remove } from '../lib/evidence.js';
 import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
+import useWide from '../ui/useWide.js';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -33,6 +34,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
   const [pending, setPending] = useState(null); // just captured, not yet kept
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [open, setOpen] = useState(null); // expanded item id
+  const wide = useWide(); // PC: list on the left, the chosen record on the right
 
   async function captured(kind, payload) {
     setCapture(null);
@@ -70,8 +72,13 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
     else groups.push({ label, items: [it] });
   }
 
+  // On a wide screen one record is always shown in the side pane (the newest by default).
+  const shown = wide ? items.find((x) => x.id === open) ?? items[0] : null;
+  const isOpen = (id) => (wide ? shown?.id === id : open === id);
+
   return (
-    <>
+    <div className={wide && items.length > 0 ? 'records-wide' : undefined}>
+      <div className="records-main">
       <section className="capture-bar" aria-label={s.vaultTitle}>
         {CAPTURE.map((c) => (
           <button key={c.kind} type="button" className="capture" onClick={() => setCapture(c.kind)}>
@@ -104,8 +111,14 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
           <h2 className="day-label">{g.label}</h2>
           <ul className="list">
             {g.items.map((it) => (
-              <li key={it.id} className={open === it.id ? 'open' : ''}>
-                <button type="button" className="list-row" onClick={() => setOpen(open === it.id ? null : it.id)} aria-expanded={open === it.id}>
+              <li key={it.id} className={isOpen(it.id) ? 'open' : ''}>
+                <button
+                  type="button"
+                  className="list-row"
+                  onClick={() => setOpen(wide ? it.id : open === it.id ? null : it.id)}
+                  aria-expanded={wide ? undefined : open === it.id}
+                  aria-current={wide && isOpen(it.id) ? 'true' : undefined}
+                >
                   <span className="arch small-arch"><Icon name={TYPE_ICON[it.type]} size={20} /></span>
                   <span className="row-text">
                     <strong>{s[TYPE_LABEL[it.type]]}</strong>
@@ -113,7 +126,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
                   </span>
                   <Icon name="chevron" size={20} className="chev" />
                 </button>
-                {open === it.id && (
+                {!wide && open === it.id && (
                   <div className="row-detail">
                     <ItemBody item={it} s={s} lang={lang} showSeal />
                     <button type="button" className="danger with-icon" onClick={() => del(it.id)}>
@@ -126,7 +139,18 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
           </ul>
         </section>
       ))}
-    </>
+      </div>
+
+      {shown && (
+        <aside className="detail-pane" aria-label={s[TYPE_LABEL[shown.type]]}>
+          <h2>{s[TYPE_LABEL[shown.type]]}</h2>
+          <ItemBody key={shown.id} item={shown} s={s} lang={lang} showSeal />
+          <button type="button" className="danger with-icon" onClick={() => del(shown.id)}>
+            <Icon name="trash" size={18} /> {s.delete}
+          </button>
+        </aside>
+      )}
+    </div>
   );
 }
 

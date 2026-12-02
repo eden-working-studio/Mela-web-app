@@ -285,3 +285,80 @@ fieldset legend { float: left; width: 100%; font-weight: 700; font-size: 17px; m
 .preview { width: 100%; max-height: 60vh; object-fit: cover; border-radius: var(--r-lg); background: #000; }
 .rec { font-size: 20px; text-align: center; color: var(--flame); }
 .dark { position: fixed; inset: 0; z-index: 30; background: #000; cursor: none; }
+
+/* ---------- Two-column helpers (phone: one column, as if the wrappers weren't there) ---------- */
+.form-col { display: contents; }
+.my-reports { margin-top: 28px; }
+
+/* ==========================================================================
+   Wide screens (laptop / desktop, ≥ 900px). Same app, arranged for a big screen:
+   - tab bar → menu on the left
+   - Records: list on the left, the chosen record on the right
+   - Report / Safe Trip forms: two columns; Help: two columns
+   The calculator is NOT changed: it stays a small centred calculator, like on any PC.
+   ========================================================================== */
+@media (min-width: 900px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-areas: 'nav main';
+    min-height: 100vh;
+  }
+  .panel { grid-area: main; max-width: 1080px; margin: 0; padding: 36px 48px 56px; }
+  .bar { margin: 0 0 28px; }
+  .bar h1 { font-size: 34px; }
+
+  /* Menu on the left */
+  .tabs {
+    grid-area: nav;
+    position: sticky; top: 0; bottom: auto; left: auto; right: auto;
+    height: 100vh; max-width: none; margin: 0;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 36px 16px;
+    background: var(--mist); backdrop-filter: none;
+    border-top: 0; border-right: 1px solid var(--line);
+  }
+  .tab {
+    flex-direction: row; justify-content: flex-start; gap: 12px;
+    min-height: 52px; padding: 0 16px;
+    border-radius: 999px; font-size: 16px;
+    transition: background-color 0.12s ease;
+  }
+  .tab .icon { width: 24px; height: 24px; padding: 0; border-radius: 0; }
+  .tab:hover { background: #eeece8; }
+  .tab.on, .tab.on:hover { background: var(--glow); }
+  .tab.on .icon { background: none; }
+
+  .toast { left: calc(50% + 124px); bottom: 32px; }
+
+  /* Things that read better narrow, even on a big screen */
+  .group, .tip, .narrow { max-width: 620px; }
+  .trip.narrow { margin-inline: auto; }
+
+  /* Records: list | detail */
+  .records-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: start; }
+  .records-wide .list li.open .list-row { background: var(--glow); }
+  .records-wide .list li.open .chev { transform: none; color: var(--ember); }
+  .records-wide .list li.open .small-arch { background: var(--white); }
+  .list-row:hover { background: var(--mist); }
+  .detail-pane {
+    position: sticky; top: 24px;
+    border: 1px solid var(--line); border-radius: var(--r-lg);
+    padding: 22px;
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .detail-pane h2 { font-size: 20px; margin-bottom: 14px; }
+  .detail-pane .item-body img, .detail-pane .item-body video { max-height: 52vh; object-fit: contain; background: var(--mist); }
+
+  /* Forms in two columns */
+  .form.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .form.cols .form-col { display: flex; flex-direction: column; gap: 18px; }
+  .form.cols .primary { align-self: flex-end; min-width: 200px; }
+  .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 18px; }
+
+  /* Help: call button + numbers | what to do in 72 hours */
+  .help-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+
+  /* Capture screens: keep the camera view a sensible size */
+  .overlay > * { width: 100%; max-width: 760px; margin-inline: auto; }
+}

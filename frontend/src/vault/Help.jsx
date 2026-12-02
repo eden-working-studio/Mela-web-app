@@ -20,7 +20,8 @@ export default function Help({ s, decoy }) {
   }
 
   return (
-    <>
+    <div className="help-grid">
+      <div>
       <button type="button" className="sos" onClick={callForHelp}>
         <span className="sos-icon"><Icon name="phone" size={28} /></span>
         {s.callForHelp}
@@ -43,11 +44,12 @@ export default function Help({ s, decoy }) {
           </a>
         </li>
       </ul>
+      </div>
 
       <section className="card info">
         <h2>{s.in72}</h2>
         <p>{s.in72Text}</p>
       </section>
-    </>
+    </div>
   );
 }

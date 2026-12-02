@@ -76,7 +76,8 @@ function TripForm({ s, contacts, onContacts, onStart }) {
   return (
     <>
       <p className="hint">{s.tripIntro}</p>
-      <form className="form" onSubmit={submit}>
+      <form className="form cols" onSubmit={submit}>
+        <div className="form-col">
         <div className="segmented" role="radiogroup">
           {[['car', s.tripCar], ['place', s.tripPlace]].map(([m, label]) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{label}</button>
@@ -103,6 +104,9 @@ function TripForm({ s, contacts, onContacts, onStart }) {
           </>
         )}
         <label htmlFor="tnote">{s.tripNote}<input id="tnote" autoComplete="off" value={f.note} onChange={set('note')} /></label>
+        </div>
+
+        <div className="form-col">
 
         <Contacts s={s} contacts={contacts} onContacts={onContacts} chosen={chosen} setChosen={setChosen} />
 
@@ -123,6 +127,7 @@ function TripForm({ s, contacts, onContacts, onStart }) {
 
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary">{s.startTrip}</button>
+        </div>
       </form>
     </>
   );
@@ -208,7 +213,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
   }
 
   return (
-    <section className={overdue ? 'card trip overdue' : 'card trip'} aria-live="polite">
+    <section className={overdue ? 'card trip narrow overdue' : 'card trip narrow'} aria-live="polite">
       <p className="trip-title">{s.tripActive}</p>
       <p className="countdown" aria-label={s.timeLeft}>{overdue ? '00:00' : `${hh ? `${hh}:` : ''}${mm}:${ss}`}</p>
       <p className="hint">{s.timeLeft}</p>
