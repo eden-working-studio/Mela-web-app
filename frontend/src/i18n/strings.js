@@ -289,6 +289,7 @@ const en = {
   ewlaFull: "EWLA legal aid",
   policeFull: "Police emergency",
   tollFree: "free",
+  filesCardText: "Locked with your PIN. Tap to open.",
 };
 
 const am = {
@@ -579,6 +580,7 @@ const am = {
   ewlaFull: "EWLA የሕግ ድጋፍ",
   policeFull: "የፖሊስ አደጋ ጊዜ",
   tollFree: "ነፃ",
+  filesCardText: "በፒንዎ ተቆልፏል። ለመክፈት ይንኩ።",
 };
 
 const om = {
@@ -869,6 +871,7 @@ const om = {
   ewlaFull: "Gargaarsa seeraa EWLA",
   policeFull: "Poolisii yeroo balaa",
   tollFree: "bilisa",
+  filesCardText: "PIN keessaniin cufameera. Banuuf tuqaa.",
 };
 
 const ti = {
@@ -1159,6 +1162,7 @@ const ti = {
   ewlaFull: "EWLA ሕጋዊ ሓገዝ",
   policeFull: "ህጹጽ ፖሊስ",
   tollFree: "ናጻ",
+  filesCardText: "ብምስጢራዊ ቁጽርኹም ተዓጽዩ። ንምኽፋት ጠውቑ።",
 };
 
 export const LANGS = { en, am, om, ti };

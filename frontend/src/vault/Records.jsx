@@ -18,7 +18,6 @@ const CAPTURE = [
   { kind: 'video', icon: 'video', label: 'video' },
   { kind: 'note', icon: 'note', label: 'note' },
 ];
-const FOLDER_ICON = { all: 'records', photo: 'camera', video: 'video', audio: 'mic', note: 'note' };
 const FILTERS = [
   { id: 'all', label: 'filterAll' },
   { id: 'photo', label: 'filterPhotos' },
@@ -159,28 +158,16 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
         </div>
       )}
 
+      {/* One card for all her files: nothing of them shows on Home. Tap → PIN → files open. */}
       {items.length > 0 && (
-        <section aria-labelledby="files-title">
-          <div className="files-head">
-            <h2 id="files-title">{s.myFiles}</h2>
-            <span className={unlocked ? 'lock-state open' : 'lock-state'}>
-              <Icon name="lock" size={16} /> {unlocked ? s.filesOpen : s.filesHidden}
-            </span>
-          </div>
-          {/* Folders instead of every file: Home stays short however many files she keeps. */}
-          <ul className="folders">
-            {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
-              <li key={f.id}>
-                <button type="button" className={f.id === 'all' ? 'folder all' : 'folder'} onClick={() => openFolder(f.id)}>
-                  <span className="folder-ico"><Icon name={FOLDER_ICON[f.id]} size={24} /></span>
-                  <span className="folder-name">{s[f.label]}</span>
-                  <span className="folder-count">{count(f.id)}</span>
-                  <span className="folder-lock" aria-hidden="true"><Icon name="lock" size={14} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <button type="button" className="files-card" onClick={() => openFolder('all')}>
+          <span className="files-logo"><Logo size={46} /></span>
+          <span className="files-text">
+            <strong>{s.myFiles}</strong>
+            <span>{unlocked ? s.filesOpen : s.filesCardText}</span>
+          </span>
+          <span className="files-go" aria-hidden="true"><Icon name={unlocked ? 'chevron' : 'lock'} size={20} /></span>
+        </button>
       )}
 
       {folder && (
@@ -189,10 +176,23 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
             <button type="button" className="round" aria-label={s.back} onClick={() => setFolder(null)}>
               <Icon name="chevron" size={22} className="flip" />
             </button>
-            <h2 id="folder-title">{s[FILTERS.find((f) => f.id === folder).label]}</h2>
-            <span className="folder-count">{shown.length}</span>
+            <h2 id="folder-title">{s.myFiles}</h2>
           </header>
           <div className="folder-body">
+            <div className="filters" role="radiogroup" aria-label={s.myFiles}>
+              {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={folder === f.id}
+                  className={folder === f.id ? 'filter on' : 'filter'}
+                  onClick={() => setFolder(f.id)}
+                >
+                  {s[f.label]}
+                </button>
+              ))}
+            </div>
             {groups.map((g) => (
               <section key={g.label} className="day">
                 <h3 className="day-label">{g.label}</h3>
@@ -257,7 +257,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
               <h2 id="home-report">{s.homeReportBtn}</h2>
               <button type="button" className="round" aria-label={s.close} onClick={() => setReporting(false)}><Icon name="close" size={20} /></button>
             </header>
-            <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} preset={['ewla']} compact onDone={() => setReporting(false)} />
+            <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} compact onDone={() => setReporting(false)} />
           </div>
         </div>
       )}

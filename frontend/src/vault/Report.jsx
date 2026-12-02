@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { createReport, listReports, flushReports, withdrawReport, updateReportContact } from '../lib/reports.js';
 import { TYPE_ICON, TYPE_LABEL, formatDate } from './Records.jsx';
 import Icon from '../ui/Icon.jsx';
+import { EWLA_PHONE, pretty } from '../lib/numbers.js';
 
-const EMPTY = { receivers: [], description: '', itemIds: [] };
+// Reports from her documents go to EWLA only (SOS and 731 go to the police AND EWLA).
+const EMPTY = { receivers: ['ewla'], description: '', itemIds: [] };
 const NO_CONTACT = { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' };
 const METHODS = ['call', 'sms', 'visit'];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -35,6 +37,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
         <div>
           <h2>{s.ewlaTitle}</h2>
           <p>{s.ewlaText}</p>
+          <a className="call-btn ewla-call" href={`tel:${EWLA_PHONE}`}><Icon name="phone" size={16} /> {pretty(EWLA_PHONE)}</a>
           <p className="hint">{s.reportIntro}</p>
         </div>
       </section>
@@ -69,8 +72,8 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 //   2. "Thank you" + OPTIONAL: a phone number and a safe time to call.
 // The phone number is asked only after sending, because asking first can scare her away.
 // compact = inside the Home card (one column). onDone = the card can close.
-export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, preset, compact = false, onDone, onReports }) {
-  const [form, setForm] = useState(() => (preset ? { ...EMPTY, receivers: preset } : EMPTY));
+export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = false, onDone, onReports }) {
+  const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState(null); // { id, sent, to } after sending
   const [error, setError] = useState('');
 
@@ -80,7 +83,6 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, preset, co
 
   async function submit(e) {
     e.preventDefault();
-    if (form.receivers.length === 0) return setError(s.chooseReceiver);
     setError('');
     let id = null;
     let sent = false;
@@ -93,7 +95,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, preset, co
       sent = updated.find((r) => r.id === id)?.status === 'sent';
     }
     setDone({ id, sent, to: form.receivers.map(receiverName).join(', ') });
-    setForm(preset ? { ...EMPTY, receivers: preset } : EMPTY);
+    setForm(EMPTY);
     return undefined;
   }
 
@@ -114,22 +116,17 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, preset, co
     );
   }
 
+  // Who gets it: EWLA, with its number, so she knows who and can call them herself.
   const receivers = (
-    <fieldset className={compact ? 'plain' : 'card'}>
-      <legend className="ci-legend"><Icon name="send" size={20} /> {s.sendTo}</legend>
-      <div className="pick-list">
-        {['ewla', 'police'].map((r) => {
-          const on = form.receivers.includes(r);
-          return (
-            <button key={r} type="button" className={on ? 'pick on' : 'pick'} aria-pressed={on} onClick={() => set({ receivers: toggle(form.receivers, r) })}>
-              <span className="arch small-arch"><Icon name={r === 'ewla' ? 'scale' : 'police'} size={20} /></span>
-              <span className="row-text"><strong>{receiverName(r)}</strong></span>
-              <span className="tick" aria-hidden="true">{on && <Icon name="check" size={18} />}</span>
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div className="to-ewla">
+      <span className="arch small-arch"><Icon name="scale" size={20} /></span>
+      <span className="row-text">
+        <span>{s.sendTo}</span>
+        <strong>{s.ewla}</strong>
+        <span className="ewla-num">{pretty(EWLA_PHONE)}</span>
+      </span>
+      <a className="call-round" href={`tel:${EWLA_PHONE}`} aria-label={`${s.callBtn} ${pretty(EWLA_PHONE)}`}><Icon name="phone" size={20} /></a>
+    </div>
   );
   const files = (
     <fieldset className={compact ? 'plain' : 'card'}>
