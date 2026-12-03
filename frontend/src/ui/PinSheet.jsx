@@ -14,9 +14,10 @@ export default function PinSheet({ s, onCancel, onOk, title = s.filesLocked, tex
 
   async function submit(e) {
     e.preventDefault();
-    const res = await checkPin(pin);
+    const typed = pin;
+    const res = await checkPin(typed);
     setPin('');
-    if (res.mode === 'vault') return onOk();
+    if (res.mode === 'vault') return onOk(typed); // a few callers need the PIN itself (new recovery code)
     if (res.mode === 'duress') {
       const location = await getLocation(3000);
       send('/api/alerts', { source: 'duress_pin_files', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });

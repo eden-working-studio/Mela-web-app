@@ -49,7 +49,6 @@ export default function Calculator({ onSecret }) {
   const enterSecret = () => {
     devLog('PIN mode: type the PIN, then press = (or Enter)');
     setSecret(true);
-    longFired.current = true;
     navigator.vibrate?.(20);
     setCalc(initialCalc);
   };
@@ -73,7 +72,10 @@ export default function Calculator({ onSecret }) {
     setHolding(true);
     longFired.current = false;
     clearTimeout(timer.current);
-    timer.current = setTimeout(enterSecret, LONG_PRESS_MS);
+    timer.current = setTimeout(() => {
+      longFired.current = true; // only a real long press skips the click that follows it
+      enterSecret();
+    }, LONG_PRESS_MS);
   };
   const cancelPress = () => {
     if (!longFired.current && pressStart.current) {

@@ -5,6 +5,7 @@ import { getMeta, setMeta } from '../lib/db.js';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
 import Guide from '../ui/Guide.jsx';
+import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
@@ -139,6 +140,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
               {s.locationConsent}
             </label>
             <p className="hint">{s.quickExitTip}</p>
+            <RecoverySettings s={s} />
           </section>
         )}
 

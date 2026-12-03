@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Calculator from './calculator/Calculator.jsx';
 import Setup from './vault/Setup.jsx';
+import Recover from './vault/Recover.jsx';
 import Vault from './vault/Vault.jsx';
 import { isSetUp, checkPin } from './lib/pin.js';
 import { getMeta, setMeta } from './lib/db.js';
@@ -24,7 +25,7 @@ async function deviceId() {
 }
 
 export default function App() {
-  // screen: 'calc' | 'setup' | 'vault' | 'decoy'
+  // screen: 'calc' | 'setup' | 'recover' | 'vault' | 'decoy'
   const [screen, setScreen] = useState('calc');
   const [key, setKey] = useState(null); // AES key, held only in memory while unlocked
   const [lang, setLang] = useState('en');
@@ -97,8 +98,9 @@ export default function App() {
       return true;
     }
     if (!pin) {
-      devLog('No PIN typed after holding +.');
-      return false;
+      // Hold +, then = with nothing typed: "Forgot your PIN?" (needs the recovery code).
+      openPrivate('recover');
+      return true;
     }
     const res = await checkPin(pin);
     if (res.mode === 'wrong') devLog('Wrong PIN. (5 wrong PINs lock the hidden entry for 5 minutes.)');
@@ -131,6 +133,18 @@ export default function App() {
         onDone={(k) => {
           setKey(k);
           setFirstRun(true);
+          setScreen('vault');
+        }}
+        onCancel={lock}
+      />
+    );
+  }
+  if (screen === 'recover') {
+    return (
+      <Recover
+        lang={lang}
+        onDone={(k) => {
+          setKey(k);
           setScreen('vault');
         }}
         onCancel={lock}

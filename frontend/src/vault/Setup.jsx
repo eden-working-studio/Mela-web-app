@@ -4,6 +4,7 @@ import { setupPins, validPin } from '../lib/pin.js';
 import { setMeta } from '../lib/db.js';
 import { askMotionPermission } from '../lib/motion.js';
 import Icon from '../ui/Icon.jsx';
+import RecoveryCode from '../ui/RecoveryCode.jsx';
 
 // First-time setup (FR-1.4): PIN, optional duress PIN, language, location consent.
 export default function Setup({ lang, onLang, onDone, onCancel }) {
@@ -14,6 +15,7 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
   const [useLocation, setUseLocation] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null); // { key, code } once the PIN is set: show the recovery code
 
   async function submit(e) {
     e.preventDefault();
@@ -24,9 +26,9 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
     if (duress && duress === pin) return setError(s.duressSame);
     setBusy(true);
     try {
-      const key = await setupPins(pin, duress || null);
+      const res = await setupPins(pin, duress || null);
       await setMeta('useLocation', useLocation);
-      onDone(key);
+      setDone(res);
     } catch (err) {
       console.error(err);
       setError('Setup failed. Open the app with https:// or on localhost.');
@@ -48,6 +50,20 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
       />
     </label>
   );
+
+  // Step 2: the recovery code, shown once.
+  if (done) {
+    return (
+      <div className="shell"><main className="panel">
+        <header className="bar"><h1>{s.recTitle}</h1></header>
+        <div className="form rec-step">
+          <p>{s.recText}</p>
+          <RecoveryCode s={s} code={done.code} />
+          <button type="button" className="primary" onClick={() => onDone(done.key)}>{s.recDone}</button>
+        </div>
+      </main></div>
+    );
+  }
 
   return (
     <div className="shell"><main className="panel">

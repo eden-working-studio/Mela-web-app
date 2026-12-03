@@ -1,6 +1,7 @@
 // Encryption for the vault, using only the browser's built-in Web Crypto API.
-// The PIN is never stored. We store a small "check" value encrypted with the
-// PIN-derived key; if it decrypts, the PIN is right.
+// Files are locked with a random vault key. That key is stored twice, each copy locked:
+// once with a key made from her PIN, once with a key made from her recovery code.
+// So either one opens the vault, and neither the PIN nor the code is ever stored.
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -19,6 +20,18 @@ export async function deriveKey(pin, salt) {
     false,
     ['encrypt', 'decrypt'],
   );
+}
+
+// The same 256 bits deriveKey() turns into a key, as raw bytes. Used once, to move phones set up
+// before recovery codes existed to the new layout without re-encrypting any file.
+export async function deriveRawBits(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' }, base, 256));
+}
+
+// The vault key itself (random, 256 bits). Kept in memory as a key that cannot be exported.
+export function importDataKey(raw) {
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }
 
 export async function encryptBytes(key, bytes) {

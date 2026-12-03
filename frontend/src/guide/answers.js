@@ -26,7 +26,7 @@ export const TOPICS = [
       '• Hold + for 1 second, or tap + three times quickly.',
       '• Type your PIN, then press =.',
       'While you use it, Mela asks for your PIN again every 3 minutes, in the middle of the screen. This keeps you safe if someone takes the phone. Type it within 30 seconds, or Mela closes.',
-      "Don't forget your PIN: no one can reset it, not even Mela. Choose one you will remember.",
+      "Don't forget your PIN. Choose one you will remember. If you do forget it, only your recovery code can set a new one.",
     ],
   },
   {
@@ -138,12 +138,14 @@ export const TOPICS = [
   },
   {
     q: 'I forgot my PIN',
-    k: /forgot|forget|lost.*pin|reset|change.*pin|pin/i,
+    k: /forgot|forget|lost.*pin|reset|change.*pin|recovery|pin/i,
     a: [
-      'Your files are locked with your PIN, and no one can open them without it, not even Mela. That is what keeps them safe if someone takes your phone.',
-      '• Try the PINs you might have used. After 5 wrong tries, wait 5 minutes and try again.',
-      '• Reports you already sent are safe with EWLA. Call them on +251 11 550 8394.',
-      "• If you can't remember it, you can start again with a new PIN: in your browser, open Settings, then Site settings, find Mela's address and tap Clear data. The files saved on this phone will be lost.",
+      'Use your 16-digit recovery code (you saw it when you first set up Mela):',
+      '• On the calculator, hold + (or tap it 3 times), then press = without typing anything.',
+      '• Type the recovery code and choose a new PIN. All your files stay.',
+      'No code? Try the PINs you might have used. After 5 wrong tries, wait 5 minutes.',
+      'Without the PIN or the code, no one can open the files on this phone, not even Mela. Reports you already sent are safe with EWLA (+251 11 550 8394).',
+      'Lost your code but still know your PIN? Open Settings and make a new recovery code.',
     ],
   },
   {
