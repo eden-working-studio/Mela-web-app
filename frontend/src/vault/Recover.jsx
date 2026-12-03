@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t } from '../i18n/strings.js';
 import { resetPinWithCode, validCode, validPin, formatCode } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
+import PinField from '../ui/PinField.jsx';
 
 // Forgot PIN (opened from the calculator: hold +, then = with nothing typed).
 // Recovery code + a new PIN → the same vault, every file kept.
@@ -25,22 +26,17 @@ export default function Recover({ lang, onDone, onCancel }) {
     setError({ code: s.resetBadCode, locked: s.resetLocked, duress: s.resetDuress }[res.why]);
   }
 
-  const pinInput = (value, set, label, id) => (
-    <label htmlFor={id}>
-      {label}
-      <input id={id} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={value}
-        onChange={(e) => { set(e.target.value.replace(/\D/g, '')); setError(''); }} />
-    </label>
-  );
+  const typed = (set) => (v) => { set(v); setError(''); };
 
   return (
-    <div className="shell"><main className="panel">
-      <header className="bar">
+    <div className="shell gate"><main className="gate-main">
+      <button type="button" className="ghost gate-x" onClick={onCancel} aria-label={s.exit}><Icon name="close" size={20} /></button>
+      <header className="gate-head">
+        <span className="gate-arch"><Icon name="lock" size={30} /></span>
         <h1>{s.resetTitle}</h1>
-        <button type="button" className="ghost" onClick={onCancel} aria-label={s.exit}>✕</button>
-      </header>
-      <form onSubmit={submit} className="form recover">
         <p>{s.resetIntro}</p>
+      </header>
+      <form onSubmit={submit} className="form gate-card recover" noValidate>
         <label htmlFor="rec-code">
           {s.resetCode}
           <input
@@ -54,12 +50,12 @@ export default function Recover({ lang, onDone, onCancel }) {
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 16)); setError(''); }}
           />
         </label>
-        {pinInput(pin, setPin, s.newPin, 'new-pin')}
-        {pinInput(pin2, setPin2, s.pinAgain, 'new-pin2')}
+        <PinField id="new-pin" label={s.newPin} value={pin} onChange={typed(setPin)} />
+        <PinField id="new-pin2" label={s.pinAgain} value={pin2} onChange={typed(setPin2)} ok={pin2.length >= 4 && pin === pin2 ? s.pinMatch : ''} />
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="primary with-icon" disabled={busy}><Icon name="lock" size={20} /> {s.resetBtn}</button>
-        <p className="hint">{s.resetNoCode}</p>
+        <button type="submit" className="primary with-icon gate-go" disabled={busy}><Icon name="lock" size={20} /> {s.resetBtn}</button>
       </form>
+      <p className="hint gate-foot">{s.resetNoCode}</p>
     </main></div>
   );
 }
