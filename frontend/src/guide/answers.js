@@ -19,6 +19,17 @@ export const URGENT = {
 
 export const TOPICS = [
   {
+    q: 'How do I open Mela?',
+    k: /open|enter|calculator|find (the )?app|get in|start/i,
+    a: [
+      'Mela looks like a calculator.',
+      '• Hold + for 1 second, or tap + three times quickly.',
+      '• Type your PIN, then press =.',
+      'While you use it, Mela asks for your PIN again every 3 minutes, in the middle of the screen. This keeps you safe if someone takes the phone. Type it within 30 seconds, or Mela closes.',
+      "Don't forget your PIN: no one can reset it, not even Mela. Choose one you will remember.",
+    ],
+  },
+  {
     q: 'How do I close Mela quickly?',
     k: /close|exit|leave|quit|quick|fast|hide|someone (is )?coming|see(s|ing)? my (phone|screen)|panic/i,
     w: 2,
@@ -28,17 +39,8 @@ export const TOPICS = [
       '• Press the Back button.',
       '• Shake the phone.',
       '• Turn the screen off.',
+      'Mela also closes by itself: after 1 minute without touching it, and when it asks for your PIN in the middle and no one types it within 30 seconds.',
       'Nothing is lost: everything you saved stays locked with your PIN.',
-    ],
-  },
-  {
-    q: 'How do I open Mela?',
-    k: /open|enter|calculator|find (the )?app|get in|start/i,
-    a: [
-      'Mela looks like a calculator.',
-      '• Hold + for 1 second, or tap + three times quickly.',
-      '• Type your PIN, then press =.',
-      'To leave fast: tap ✕ at the top, press Back, or shake the phone. Turning the screen off also locks it.',
     ],
   },
   {
@@ -138,8 +140,10 @@ export const TOPICS = [
     q: 'I forgot my PIN',
     k: /forgot|forget|lost.*pin|reset|change.*pin|pin/i,
     a: [
-      'Your files are locked with your PIN, and no one (not even Mela) can open them without it.',
-      'That is why there is no way to get a forgotten PIN back. Choose a PIN you will remember.',
+      'Your files are locked with your PIN, and no one can open them without it, not even Mela. That is what keeps them safe if someone takes your phone.',
+      '• Try the PINs you might have used. After 5 wrong tries, wait 5 minutes and try again.',
+      '• Reports you already sent are safe with EWLA. Call them on +251 11 550 8394.',
+      "• If you can't remember it, you can start again with a new PIN: in your browser, open Settings, then Site settings, find Mela's address and tap Clear data. The files saved on this phone will be lost.",
     ],
   },
   {
@@ -158,7 +162,7 @@ export const TOPICS = [
   },
 ];
 
-export const STARTERS = [0, 1, 2, 4, 6, 8, 5].map((i) => TOPICS[i].q);
+export const STARTERS = [0, 1, 2, 4, 6, 8, 5, 12].map((i) => TOPICS[i].q);
 
 const FALLBACK = [
   "I'm a guide for using Mela. I can explain how to open it, save evidence, SOS, 731, reports to EWLA, Check-in, Navigate and where to get help.",
