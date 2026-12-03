@@ -41,7 +41,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 **Hidden in a calculator**
 - It is a real, working calculator. The installed app is called "Calculator" and has a calculator icon.
 - To open Mela: hold **+** for 1 second (or tap **+** three times quickly), type the PIN, press **=**.
-- First time: hold **+**, then press **=** to set up. Forgot the PIN: hold **+**, type the 16-digit recovery code, press **=**.
+- First time: hold **+**, then press **=** with nothing typed to set up (a typed number does nothing). Forgot the PIN: hold **+**, type the 16-digit recovery code, press **=**.
   (Only the right code opens the new-PIN page, so the calculator never shows that Mela exists.)
 
 **Locked and private**

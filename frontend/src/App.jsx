@@ -96,6 +96,11 @@ export default function App() {
 
   async function openWithPin(pin) {
     if (!(await isSetUp())) {
+      // First time: only hold + then = with NOTHING typed opens setup. A typed number stays a sum.
+      if (pin) {
+        devLog('Not set up yet: hold +, then press = without typing a number.');
+        return false;
+      }
       openPrivate('setup');
       return true;
     }

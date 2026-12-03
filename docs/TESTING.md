@@ -74,6 +74,7 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 | A2 | Check the browser tab and the installed app name | "Calculator", calculator icon. No "Mela" anywhere |
 | A3 | First time: hold **+** for 1 second, then press **=** | Setup page opens |
 | A4 | Tap **+** three times quickly, then **=** | Same as holding (for touchpads and phones where holding is hard) |
+| A4b | First time: hold **+**, type any number (for example 123), press **=** | Nothing opens; it stays a calculator (only **+** then **=** with nothing typed opens setup) |
 | A5 | After setup: hold **+**, type the PIN, press **=** | Mela opens on Home |
 | A6 | Hold **+**, type a wrong PIN, press **=** | Nothing happens; the number just stays like any number. No error message |
 | A7 | (Live site only) 5 wrong PINs in a row | The next tries do nothing for 5 minutes, even the right PIN |
