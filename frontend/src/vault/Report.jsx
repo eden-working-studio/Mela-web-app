@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { dialogFocus } from '../ui/dialogFocus.js';
 import { createReport, listReports, flushReports, withdrawReport, updateReportContact } from '../lib/reports.js';
 import { TYPE_ICON, TYPE_LABEL, formatDate } from './Records.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -147,22 +149,27 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
     return undefined;
   }
 
-  if (done) {
-    const finish = () => { setDone(null); onDone?.(); };
-    return (
-      <ThankYou
-        s={s}
-        done={done}
-        compact={compact}
-        onSave={async (contact) => {
-          if (!decoy && done.id) onReports?.(await updateReportContact(cryptoKey, done.id, contact));
-          flash(s.contactSaved);
-          finish();
-        }}
-        onSkip={finish}
-      />
-    );
-  }
+  // Pop-ups go to <body> so they sit in the middle of the screen, even when the form is inside the Home sheet.
+  const popup = (node) => createPortal(<div className="sheet-backdrop center" role="dialog" aria-modal="true" ref={dialogFocus}>{node}</div>, document.body);
+  const finish = () => { setDone(null); onDone?.(); };
+  const overlays = (
+    <>
+      {done && popup(
+        <div className="sheet glass thanks-sheet">
+          <ThankYou
+            s={s}
+            done={done}
+            onSave={async (contact) => {
+              if (!decoy && done.id) onReports?.(await updateReportContact(cryptoKey, done.id, contact));
+              flash(s.contactSaved);
+              finish();
+            }}
+            onSkip={finish}
+          />
+        </div>,
+      )}
+    </>
+  );
 
   // Who gets it: EWLA, with its number, so she knows who and can call them herself.
   const receivers = (
@@ -209,18 +216,21 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   );
 
   if (compact) {
-    return <form className="form" onSubmit={submit}>{receivers}{goesTo}{files}{what}{sendBtn}</form>;
+    return <><form className="form" onSubmit={submit}>{receivers}{goesTo}{files}{what}{sendBtn}</form>{overlays}</>;
   }
   return (
-    <form className="form cols" onSubmit={submit}>
-      <div className="form-col">{receivers}{goesTo}{what}</div>
-      <div className="form-col">{files}{sendBtn}</div>
-    </form>
+    <>
+      <form className="form cols" onSubmit={submit}>
+        <div className="form-col">{receivers}{goesTo}{what}</div>
+        <div className="form-col">{files}{sendBtn}</div>
+      </form>
+      {overlays}
+    </>
   );
 }
 
 // After sending: thank her, then OFFER (never require) a way for them to reach her.
-function ThankYou({ s, done, compact, onSave, onSkip }) {
+function ThankYou({ s, done, onSave, onSkip }) {
   const [offer, setOffer] = useState(false); // the optional contact form, folded until she asks
   const [c, setC] = useState({ ...NO_CONTACT, method: 'call' });
   const [error, setError] = useState('');
@@ -236,7 +246,7 @@ function ThankYou({ s, done, compact, onSave, onSkip }) {
   }
 
   return (
-    <section className={compact ? 'thanks' : 'card thanks narrow'}>
+    <section className="thanks">
       <div className="thanks-head">
         <span className="thanks-mark"><Icon name="check" size={22} /></span>
         <div>

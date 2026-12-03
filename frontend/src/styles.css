@@ -1402,3 +1402,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settings-head h2 { margin: 0; font-size: 20px; }
 .settings-x { width: 44px; height: 44px; min-height: 44px; flex: none; }
+/* Thank-you pop-up: centred frosted glass on every screen size */
+.sheet-backdrop.center { place-items: center; }
+.thanks-sheet { text-align: left; }
+.thanks-sheet .thanks { padding: 0; }
