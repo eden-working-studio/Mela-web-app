@@ -182,7 +182,7 @@ Staff log in; she never does. Suggested endpoints (the dashboard pages are a fro
 
 | Endpoint | For |
 |----------|-----|
-| `POST /api/staff/login` `{ "username", "password" }` → `{ "token" }` | EWLA / police / 24-hour line staff |
+| `POST /api/staff/login` `{ "username", "password" }` → `{ "token" }` | EWLA / police staff |
 | `GET /api/staff/alerts?status=open` | live alerts, newest first, with map location |
 | `GET /api/staff/reports?receiver=ewla` | reports for this partner |
 | `GET /api/staff/reports/{id}` | one report with its files, seal check and contact rules |

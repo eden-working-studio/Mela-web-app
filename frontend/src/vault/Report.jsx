@@ -35,6 +35,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
         <div>
           <h2>{s.ewlaTitle}</h2>
           <p>{s.ewlaText}</p>
+          <p className="ewla-addr"><Icon name="pin" size={16} /> <span>{s.ewlaAddress}<br /><small>{s.ewlaBranches}</small></span></p>
           <a className="call-btn ewla-call" href={`tel:${EWLA_PHONE}`}><Icon name="phone" size={16} /> {pretty(EWLA_PHONE)}</a>
           <p className="hint">{s.reportIntro}</p>
         </div>
@@ -164,6 +165,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
       <a className="call-round" href={`tel:${EWLA_PHONE}`} aria-label={`${s.callBtn} ${pretty(EWLA_PHONE)}`}><Icon name="phone" size={20} /></a>
     </div>
   );
+  const goesTo = <p className="to-ewla-note"><Icon name="lock" size={16} /> {s.reportGoesEwla}</p>;
   const files = (
     <fieldset className={compact ? 'plain' : 'card'}>
       <legend className="ci-legend"><Icon name="records" size={20} /> {s.attach}</legend>
@@ -191,16 +193,16 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const sendBtn = (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary wide-btn with-icon"><Icon name="send" size={20} /> {s.sendReport}</button>
+      <button type="submit" className="primary wide-btn with-icon"><Icon name="send" size={20} /> {s.sendToEwla}</button>
     </>
   );
 
   if (compact) {
-    return <form className="form" onSubmit={submit}>{receivers}{files}{what}{sendBtn}</form>;
+    return <form className="form" onSubmit={submit}>{receivers}{goesTo}{files}{what}{sendBtn}</form>;
   }
   return (
     <form className="form cols" onSubmit={submit}>
-      <div className="form-col">{receivers}{what}</div>
+      <div className="form-col">{receivers}{goesTo}{what}</div>
       <div className="form-col">{files}{sendBtn}</div>
     </form>
   );

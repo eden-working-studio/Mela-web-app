@@ -1,42 +1,78 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getLocation } from '../lib/location.js';
 import { getContacts } from '../lib/trips.js';
-import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, HELP_LINE, pretty } from '../lib/numbers.js';
-import Logo from '../ui/Logo.jsx';
-import { PLACES, metres } from '../help/places.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, pretty } from '../lib/numbers.js';
+import { SAMPLE_PLACES, EWLA_PLACE, metres } from '../help/places.js';
+import { nearbyPlaces } from '../help/nearby.js';
 import Icon from '../ui/Icon.jsx';
 
-// Where to go, by what she needs (FR-3.15: the 72-hour window comes first).
-const NEEDS = [
-  { id: 'health', icon: 'health', title: 'needHurtTitle', lead: 'needHurtLead', text: 'in72Text' },
-  { id: 'police', icon: 'police', title: 'needDangerTitle', lead: 'needDangerLead', text: null },
-  { id: 'legal', icon: 'scale', title: 'needLawTitle', lead: 'needLawLead', text: null },
+// Where to get help: one list of real places, nearest first.
+const FILTERS = [
+  { id: 'all', label: 'filterAll' },
+  { id: 'health', label: 'filterHealth', lead: 'needHurtLead' },
+  { id: 'police', label: 'filterPolice', lead: 'needDangerLead' },
+  { id: 'legal', label: 'filterLegal', lead: 'needLawLead' },
 ];
-const KIND = { midwife: 'kindMidwife', healthCentre: 'kindHealthCentre', hospital: 'kindHospital', policeStation: 'kindPolice', legalOffice: 'kindLegal' };
-const distance = (m) => (m < 1000 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`);
+const GROUP = { health: 'health', hospital: 'health', midwife: 'health', police: 'police', legal: 'legal' };
+const KIND = { health: 'kindHealthCentre', hospital: 'kindHospital', midwife: 'kindMidwife', police: 'kindPolice', legal: 'kindLegal' };
+const ICON = { health: 'health', police: 'police', legal: 'scale' };
+const PAGE = 8;
+const distance = (m) => (m < 975 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`);
 
-// Help tab: call and speak, then where to get help (health first within 72 hours,
-// police, legal help), each with the nearest places.
 export default function Help({ s, lang, cryptoKey }) {
   const [contacts, setContacts] = useState([]);
-  const [here, setHere] = useState(null);
-  const [open, setOpen] = useState(null); // which need shows its places
+  const [filter, setFilter] = useState('all');
+  const [status, setStatus] = useState('idle'); // idle | loading | ok | failed | noLocation
+  const [places, setPlaces] = useState([]);
+  const [shown, setShown] = useState(PAGE);
+  const stop = useRef(null);
 
   useEffect(() => {
     if (cryptoKey) getContacts(cryptoKey).then(setContacts);
   }, [cryptoKey]);
 
-  // Her location is used only on this phone, to sort places by distance. Nothing is sent.
-  useEffect(() => {
-    if (open && !here) getLocation(4000).then((l) => l && setHere([l.lng, l.lat]));
-  }, [open, here]);
+  const name = (x) => (typeof x === 'string' ? x : x[lang] ?? (lang === 'ti' ? x.am : x.en));
 
-  const name = (x) => x[lang] ?? (lang === 'ti' ? x.am : x.en);
-  const placesFor = (id) => {
-    const list = PLACES[id].map((p) => ({ ...p, away: here && p.at ? metres(here, p.at) : null }));
-    // Midwife first (she comes to you), then nearest first.
-    return list.sort((a, b) => (a.at === null ? -1 : b.at === null ? 1 : (a.away ?? 0) - (b.away ?? 0)));
+  // Her exact location stays on this phone (for the distances). Only a rough area is sent.
+  const find = async () => {
+    stop.current?.abort();
+    const ctrl = new AbortController();
+    stop.current = ctrl;
+    setStatus('loading');
+    setPlaces([]);
+    const loc = await getLocation(8000);
+    if (ctrl.signal.aborted) return;
+    if (!loc) {
+      setPlaces(SAMPLE_PLACES.map((p) => ({ ...p, away: null })));
+      setStatus('noLocation');
+      return;
+    }
+    const here = [loc.lng, loc.lat];
+    try {
+      const list = await nearbyPlaces(here, lang, { signal: ctrl.signal, onUpdate: (l) => !ctrl.signal.aborted && setPlaces(l) });
+      setPlaces(list);
+      setStatus('ok');
+    } catch {
+      if (ctrl.signal.aborted) return;
+      setPlaces(SAMPLE_PLACES.map((p) => ({ ...p, away: metres(here, p.at) })).sort((a, b) => a.away - b.away));
+      setStatus('failed');
+    }
   };
+
+  // If she already allowed location, show what is near her straight away.
+  useEffect(() => {
+    navigator.permissions?.query({ name: 'geolocation' })
+      .then((p) => { if (p.state === 'granted') find(); })
+      .catch(() => {});
+    return () => stop.current?.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const list = [...places, EWLA_PLACE].filter((p) => filter === 'all' || GROUP[p.kind] === filter);
+  const ready = status !== 'idle' && (status !== 'loading' || places.length > 0); // first places show while the rest load
+  const rows = ready ? list : list.filter((p) => p.kind === 'legal'); // EWLA needs no location
+  const lead = FILTERS.find((f) => f.id === filter)?.lead;
+  const note = { failed: s.nearFailed, noLocation: s.nearNoLocation }[status];
 
   return (
     <>
@@ -53,10 +89,6 @@ export default function Help({ s, lang, cryptoKey }) {
         <h2>{s.callAndSpeak}</h2>
         <p className="hint call-sub">{s.callAndSpeakSub}</p>
         <div className="call-grid">
-          <a className="call-tile mela" href={`tel:${HELP_LINE}`}>
-            <span className="call-ico"><Logo size={26} /></span>
-            <span className="call-text"><span>{s.melaLine}</span><strong>{pretty(HELP_LINE)}</strong></span>
-          </a>
           <a className="call-tile" href={`tel:${GBV_LINE}`}>
             <span className="call-ico"><Icon name="phone" size={20} /></span>
             <span className="call-text"><span>{s.gbvFull}</span><strong>{GBV_LINE} <em>{s.tollFree}</em></strong></span>
@@ -78,47 +110,75 @@ export default function Help({ s, lang, cryptoKey }) {
         </div>
       </section>
 
-      <h2 className="section-title">{s.whereToGo}</h2>
-      <div className="needs">
-        {NEEDS.map((n, i) => (
-          <section key={n.id} className={`need glass${i === 0 ? ' first' : ''}`}>
-            <div className="need-head">
-              <span className="arch"><Icon name={n.icon} size={26} /></span>
-              <div>
-                <h3>{s[n.title]}</h3>
-                <p className="need-lead">{s[n.lead].replace('{police}', POLICE)}</p>
-              </div>
-            </div>
-            {n.text && <p className="hint">{s[n.text]}</p>}
-            <button
-              type="button"
-              className="with-icon need-btn"
-              aria-expanded={open === n.id}
-              onClick={() => setOpen(open === n.id ? null : n.id)}
-            >
-              <Icon name="pin" size={18} /> {open === n.id ? s.hideNearby : s.showNearby}
-            </button>
-            {open === n.id && (
-              <ul className="places">
-                {placesFor(n.id).map((p) => (
-                  <li key={p.phone} className="place">
-                    <span className="row-text">
-                      <strong>{name(p.name)}</strong>
-                      <span>{s[KIND[p.kind]]}, {name(p.area)}{p.away !== null ? `, ${distance(p.away)}` : ''}</span>
-                      <span className="place-num">{pretty(p.phone)}</span>
-                    </span>
-                    <a className="call-btn" href={`tel:${p.phone}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
-                      <Icon name="phone" size={18} /> {s.callBtn}
-                    </a>
-                  </li>
-                ))}
-                <li className="hint demo-note">{s.demoPlaces}</li>
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
+      <section className="near glass" aria-labelledby="near-title">
+        <h2 id="near-title">{s.whereToGo}</h2>
 
+        {/* The 72-hour window comes first (FR-3.15). */}
+        <div className="in72">
+          <span className="in72-ico"><Icon name="health" size={22} /></span>
+          <div>
+            <strong>{s.needHurtTitle}</strong>
+            <p>{s.needHurtLead}</p>
+            <details className="in72-more">
+              <summary>{s.why72}</summary>
+              <p>{s.in72Text}</p>
+            </details>
+          </div>
+        </div>
+
+        <div className="filters" role="radiogroup" aria-label={s.whereToGo}>
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="radio"
+              aria-checked={filter === f.id}
+              className={filter === f.id ? 'filter on' : 'filter'}
+              onClick={() => { setFilter(f.id); setShown(PAGE); }}
+            >
+              {s[f.label]}
+            </button>
+          ))}
+        </div>
+        {lead && <p className="near-lead">{s[lead].replace('{police}', POLICE)}</p>}
+
+        {status === 'idle' && filter !== 'legal' && (
+          <button type="button" className="primary with-icon near-find" onClick={find}>
+            <Icon name="pin" size={20} /> {s.findNear}
+          </button>
+        )}
+        {status === 'loading' && <p className="near-status" role="status"><span className="spin" aria-hidden="true" /> {s.findingNear}</p>}
+        {note && <p className="near-status warn" role="status">{note}</p>}
+        {status === 'ok' && places.length === 0 && filter !== 'legal' && <p className="near-status">{s.nearNone}</p>}
+
+        {rows.length > 0 && (
+          <ul className="near-list">
+            {rows.slice(0, shown).map((p) => (
+              <li key={p.id} className="near-row">
+                <span className={`near-ico ${GROUP[p.kind]}`}><Icon name={ICON[GROUP[p.kind]]} size={22} /></span>
+                <span className="near-text">
+                  <strong>{name(p.name)}</strong>
+                  <span>{p.kind === 'legal' ? name(p.area) : `${s[KIND[p.kind]]}${name(p.area) ? `, ${name(p.area)}` : ''}`}</span>
+                  {p.kind === 'legal' && <span>{s.ewlaBranches}</span>}
+                  <span className="near-meta">
+                    {p.away != null && <span className="km">{distance(p.away)}</span>}
+                    {p.phone ? <span className="place-num">{pretty(p.phone)}</span> : <span className="no-phone">{s.noPhone}</span>}
+                  </span>
+                </span>
+                {p.phone && (
+                  <a className="near-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
+                    <Icon name="phone" size={20} />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {ready && list.length > shown && (
+          <button type="button" className="ghost near-more" onClick={() => setShown(shown + PAGE)}>{s.showMore}</button>
+        )}
+        {status === 'ok' && filter !== 'legal' && <p className="hint near-source">{s.nearSource}</p>}
+      </section>
     </>
   );
 }
