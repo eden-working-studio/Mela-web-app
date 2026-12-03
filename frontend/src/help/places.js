@@ -3,11 +3,11 @@
 // TODO(team): replace with the real health centres and police stations you partner with.
 // at = [lng, lat]
 export const SAMPLE_PLACES = [
-  { id: 's1', kind: 'health', name: { en: 'Arat Kilo Health Centre (sample)', am: 'አራት ኪሎ ጤና ጣቢያ (ናሙና)' }, area: { en: 'Arat Kilo', am: 'አራት ኪሎ' }, at: [38.7642, 9.0336], phone: '+251900000011' },
-  { id: 's2', kind: 'health', name: { en: 'Piassa Health Centre (sample)', am: 'ፒያሳ ጤና ጣቢያ (ናሙና)' }, area: { en: 'Piassa', am: 'ፒያሳ' }, at: [38.7524, 9.0352], phone: '+251900000012' },
-  { id: 's3', kind: 'hospital', name: { en: 'Referral Hospital, one-stop centre (sample)', am: 'ሪፈራል ሆስፒታል፣ የተቀናጀ አገልግሎት (ናሙና)' }, area: { en: 'Lideta', am: 'ልደታ' }, at: [38.7468, 9.0196], phone: '+251900000013' },
-  { id: 's4', kind: 'police', name: { en: 'Arat Kilo Police Station (sample)', am: 'አራት ኪሎ ፖሊስ ጣቢያ (ናሙና)' }, area: { en: 'Arat Kilo', am: 'አራት ኪሎ' }, at: [38.7619, 9.0318], phone: '+251900000020' },
-  { id: 's5', kind: 'police', name: { en: 'Piassa Police Station (sample)', am: 'ፒያሳ ፖሊስ ጣቢያ (ናሙና)' }, area: { en: 'Piassa', am: 'ፒያሳ' }, at: [38.7508, 9.0336], phone: '+251900000021' },
+  { id: 's1', kind: 'health', name: { en: 'Arat Kilo Health Centre (sample)', am: 'አራት ኪሎ ጤና ጣቢያ (ናሙና)' }, area: { en: 'Arat Kilo', am: 'አራት ኪሎ' }, subcity: { en: 'Arada', am: 'አራዳ' }, at: [38.7642, 9.0336], phone: '+251900000011' },
+  { id: 's2', kind: 'health', name: { en: 'Piassa Health Centre (sample)', am: 'ፒያሳ ጤና ጣቢያ (ናሙና)' }, area: { en: 'Piassa', am: 'ፒያሳ' }, subcity: { en: 'Arada', am: 'አራዳ' }, at: [38.7524, 9.0352], phone: '+251900000012' },
+  { id: 's3', kind: 'hospital', name: { en: 'Referral Hospital, one-stop centre (sample)', am: 'ሪፈራል ሆስፒታል፣ የተቀናጀ አገልግሎት (ናሙና)' }, area: { en: 'Lideta', am: 'ልደታ' }, subcity: { en: 'Lideta', am: 'ልደታ' }, at: [38.7468, 9.0196], phone: '+251900000013' },
+  { id: 's4', kind: 'police', name: { en: 'Arat Kilo Police Station (sample)', am: 'አራት ኪሎ ፖሊስ ጣቢያ (ናሙና)' }, area: { en: 'Arat Kilo', am: 'አራት ኪሎ' }, subcity: { en: 'Arada', am: 'አራዳ' }, at: [38.7619, 9.0318], phone: '+251900000020' },
+  { id: 's5', kind: 'police', name: { en: 'Piassa Police Station (sample)', am: 'ፒያሳ ፖሊስ ጣቢያ (ናሙና)' }, area: { en: 'Piassa', am: 'ፒያሳ' }, subcity: { en: 'Arada', am: 'አራዳ' }, at: [38.7508, 9.0336], phone: '+251900000021' },
 ];
 
 // Free legal help has no "nearest": EWLA is one line for everyone.

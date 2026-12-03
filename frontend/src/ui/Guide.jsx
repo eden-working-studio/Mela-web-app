@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { answer, STARTERS } from '../guide/answers.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
@@ -23,7 +24,8 @@ export default function Guide({ s, lang, onClose }) {
     setText('');
   };
 
-  return (
+  // Rendered at the page root so it can cover the whole window (a side panel on PCs).
+  return createPortal(
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet glass guide">
         <header className="guide-head">
@@ -57,6 +59,7 @@ export default function Guide({ s, lang, onClose }) {
         </form>
         <p className="guide-note">{lang === 'en' ? s.guideNote : `${s.guideNote} ${s.guideEnglish}`}</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

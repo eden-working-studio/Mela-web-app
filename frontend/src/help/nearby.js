@@ -67,7 +67,12 @@ export async function nearbyPlaces(here, lang = 'en', { signal, onUpdate } = {})
         continue;
       }
       const a = x.address || {};
-      found.set(key, { id: key, kind, name: x.name, at, phone, area: [a.neighbourhood || a.suburb || a.quarter || a.road, a.city_district].filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join(', ') });
+      // Addis Ababa: county = sub-city (Bole, Kirkos, Arada…), suburb = neighbourhood (4 Kilo, Gerji…).
+      found.set(key, {
+        id: key, kind, name: x.name, at, phone,
+        area: a.suburb || a.neighbourhood || a.quarter || a.road || '',
+        subcity: a.county || a.city_district || a.city || '',
+      });
     }
     onUpdate?.(nearestFirst([...found.values()], here));
   }

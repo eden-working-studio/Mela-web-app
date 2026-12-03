@@ -16,6 +16,12 @@ const FILTERS = [
 const GROUP = { health: 'health', hospital: 'health', midwife: 'health', police: 'police', legal: 'legal' };
 const KIND = { health: 'kindHealthCentre', hospital: 'kindHospital', midwife: 'kindMidwife', police: 'kindPolice', legal: 'kindLegal' };
 const ICON = { health: 'health', police: 'police', legal: 'scale' };
+const GROUPS = [
+  { id: 'health', title: 'groupHealth' },
+  { id: 'police', title: 'groupPolice' },
+  { id: 'legal', title: 'groupLegal' },
+];
+const ALL_EACH = 3;
 const PAGE = 8;
 const distance = (m) => (m < 975 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`);
 
@@ -31,7 +37,7 @@ export default function Help({ s, lang, cryptoKey }) {
     if (cryptoKey) getContacts(cryptoKey).then(setContacts);
   }, [cryptoKey]);
 
-  const name = (x) => (typeof x === 'string' ? x : x[lang] ?? (lang === 'ti' ? x.am : x.en));
+  const name = (x) => (!x ? '' : typeof x === 'string' ? x : x[lang] ?? (lang === 'ti' ? x.am : x.en));
 
   // Her exact location stays on this phone (for the distances). Only a rough area is sent.
   const find = async () => {
@@ -74,6 +80,30 @@ export default function Help({ s, lang, cryptoKey }) {
   const lead = FILTERS.find((f) => f.id === filter)?.lead;
   const note = { failed: s.nearFailed, noLocation: s.nearNoLocation }[status];
 
+  const where = (p) => [name(p.area), name(p.subcity)].filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join(', ');
+  const row = (p) => (
+    <li key={p.id} className="near-row">
+      <span className={`near-ico ${GROUP[p.kind]}`}><Icon name={ICON[GROUP[p.kind]]} size={20} /></span>
+      <div className="near-text">
+        <strong className="near-name">{name(p.name)}</strong>
+        <span className="near-kind">{s[KIND[p.kind]]}</span>
+        {where(p) && <span className="near-where"><Icon name="pin" size={14} /> {where(p)}</span>}
+        {p.kind === 'legal' && <span className="near-kind">{s.ewlaBranches}</span>}
+        {p.phone
+          ? <a className="near-phone" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{pretty(p.phone)}</a>
+          : <span className="no-phone">{s.noPhone}</span>}
+      </div>
+      <div className="near-side">
+        {p.away != null && <span className="km">{distance(p.away)}</span>}
+        {p.phone && (
+          <a className="near-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
+            <Icon name="phone" size={20} />
+          </a>
+        )}
+      </div>
+    </li>
+  );
+
   return (
     <>
       {/* 731 first: for when she cannot speak. No one answers; it records and sends. */}
@@ -113,17 +143,19 @@ export default function Help({ s, lang, cryptoKey }) {
       <section className="near glass" aria-labelledby="near-title">
         <h2 id="near-title">{s.whereToGo}</h2>
 
-        {/* The 72-hour window comes first (FR-3.15). */}
+        {/* The 72-hour window comes first (FR-3.15), fully open: this is what she most needs to read. */}
         <div className="in72">
-          <span className="in72-ico"><Icon name="health" size={22} /></span>
-          <div>
-            <strong>{s.needHurtTitle}</strong>
-            <p>{s.needHurtLead}</p>
-            <details className="in72-more">
-              <summary>{s.why72}</summary>
-              <p>{s.in72Text}</p>
-            </details>
+          <div className="in72-top">
+            <span className="in72-badge"><strong>72</strong><span>{s.hoursShort}</span></span>
+            <div>
+              <h3>{s.needHurtTitle}</h3>
+              <p className="in72-lead">{s.needHurtLead}</p>
+            </div>
           </div>
+          <ul className="in72-points">
+            <li><Icon name="health" size={20} /><span>{s.in72Medicine}</span></li>
+            <li><Icon name="shield" size={20} /><span>{s.in72Evidence}</span></li>
+          </ul>
         </div>
 
         <div className="filters" role="radiogroup" aria-label={s.whereToGo}>
@@ -151,30 +183,29 @@ export default function Help({ s, lang, cryptoKey }) {
         {note && <p className="near-status warn" role="status">{note}</p>}
         {status === 'ok' && places.length === 0 && filter !== 'legal' && <p className="near-status">{s.nearNone}</p>}
 
-        {rows.length > 0 && (
-          <ul className="near-list">
-            {rows.slice(0, shown).map((p) => (
-              <li key={p.id} className="near-row">
-                <span className={`near-ico ${GROUP[p.kind]}`}><Icon name={ICON[GROUP[p.kind]]} size={22} /></span>
-                <span className="near-text">
-                  <strong>{name(p.name)}</strong>
-                  <span>{p.kind === 'legal' ? name(p.area) : `${s[KIND[p.kind]]}${name(p.area) ? `, ${name(p.area)}` : ''}`}</span>
-                  {p.kind === 'legal' && <span>{s.ewlaBranches}</span>}
-                  <span className="near-meta">
-                    {p.away != null && <span className="km">{distance(p.away)}</span>}
-                    {p.phone ? <span className="place-num">{pretty(p.phone)}</span> : <span className="no-phone">{s.noPhone}</span>}
-                  </span>
-                </span>
-                {p.phone && (
-                  <a className="near-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
-                    <Icon name="phone" size={20} />
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+        {filter === 'all' ? (
+          // All: health first, then police, then legal help, a few of each.
+          GROUPS.map((g) => {
+            const inGroup = rows.filter((p) => GROUP[p.kind] === g.id);
+            if (!inGroup.length) return null;
+            return (
+              <div key={g.id} className="near-group">
+                <div className="near-group-head">
+                  <h3>{s[g.title]}</h3>
+                  {inGroup.length > ALL_EACH && (
+                    <button type="button" className="link-btn" onClick={() => { setFilter(g.id); setShown(PAGE); }}>
+                      {s.seeAll.replace('{n}', inGroup.length)}
+                    </button>
+                  )}
+                </div>
+                <ul className="near-list">{inGroup.slice(0, ALL_EACH).map(row)}</ul>
+              </div>
+            );
+          })
+        ) : (
+          rows.length > 0 && <ul className="near-list">{rows.slice(0, shown).map(row)}</ul>
         )}
-        {ready && list.length > shown && (
+        {filter !== 'all' && ready && list.length > shown && (
           <button type="button" className="ghost near-more" onClick={() => setShown(shown + PAGE)}>{s.showMore}</button>
         )}
         {status === 'ok' && filter !== 'legal' && <p className="hint near-source">{s.nearSource}</p>}

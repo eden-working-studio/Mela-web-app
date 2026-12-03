@@ -335,7 +335,6 @@ const en = {
   noPhone: "No phone listed",
   showMore: "Show more",
   nearSource: "Places and phone numbers come from OpenStreetMap. Only a rough area (about 1 km) is used to look them up.",
-  why72: "Why 72 hours?",
   guideBtn: "Ask",
   guideTitle: "Ask Mela",
   guideSub: "App guide (prototype)",
@@ -349,6 +348,13 @@ const en = {
   sendToEwla: "Send report to EWLA",
   ewlaAddress: "Head office: Bulgaria Mazoria, behind St. Michael Church (near the African Union), Addis Ababa",
   ewlaBranches: "Regional offices: Adama, Hawassa, Bahir Dar, Dire Dawa, Gambella, Assosa, Jigjiga, Semera",
+  hoursShort: "hours",
+  groupHealth: "Health care near you",
+  groupPolice: "Police near you",
+  groupLegal: "Free legal help",
+  seeAll: "See all {n}",
+  in72Medicine: "Medicine taken within 72 hours can prevent HIV (PEP) and pregnancy (emergency contraception).",
+  in72Evidence: "To keep evidence, put the clothes in a paper bag and, if you can, do not wash.",
 };
 
 const am = {
@@ -685,7 +691,6 @@ const am = {
   noPhone: "ስልክ አልተመዘገበም",
   showMore: "ተጨማሪ አሳይ",
   nearSource: "ቦታዎቹና ስልክ ቁጥሮቹ ከOpenStreetMap የመጡ ናቸው። ለመፈለግ ግምታዊ አካባቢ (1 ኪ.ሜ ገደማ) ብቻ ይላካል።",
-  why72: "ለምን 72 ሰዓት?",
   guideBtn: "ይጠይቁ",
   guideTitle: "መላን ይጠይቁ",
   guideSub: "የመተግበሪያ መመሪያ (ሙከራ)",
@@ -699,6 +704,13 @@ const am = {
   sendToEwla: "ሪፖርቱን ለEWLA ላክ",
   ewlaAddress: "ዋና ቢሮ፦ ቡልጋሪያ ማዞሪያ፣ ከቅዱስ ሚካኤል ቤተ ክርስቲያን ጀርባ (በአፍሪካ ህብረት አካባቢ)፣ አዲስ አበባ",
   ewlaBranches: "የክልል ቢሮዎች፦ አዳማ፣ ሀዋሳ፣ ባሕር ዳር፣ ድሬ ዳዋ፣ ጋምቤላ፣ አሶሳ፣ ጅግጅጋ፣ ሰመራ",
+  hoursShort: "ሰዓት",
+  groupHealth: "በአቅራቢያዎ ያሉ የጤና ተቋማት",
+  groupPolice: "በአቅራቢያዎ ያሉ ፖሊስ ጣቢያዎች",
+  groupLegal: "ነፃ የሕግ ድጋፍ",
+  seeAll: "ሁሉንም ({n}) ይመልከቱ",
+  in72Medicine: "በ72 ሰዓት ውስጥ የተወሰደ መድኃኒት ኤችአይቪን (PEP) እና እርግዝናን (የድንገተኛ ጊዜ የወሊድ መከላከያ) መከላከል ይችላል።",
+  in72Evidence: "ማስረጃ እንዲጠበቅ ልብሶቹን በወረቀት ቦርሳ ያስቀምጡ፤ ከተቻለም አይታጠቡ።",
 };
 
 const om = {
@@ -1035,7 +1047,6 @@ const om = {
   noPhone: "Bilbilli hin galmoofne",
   showMore: "Dabalataan agarsiisi",
   nearSource: "Bakkeewwanii fi lakkoofsonni bilbilaa OpenStreetMap irraa dhufu. Barbaaduuf naannoo tilmaamaa (km 1 gara) qofatu ergama.",
-  why72: "Maaliif sa'aatii 72?",
   guideBtn: "Gaafadhu",
   guideTitle: "Mela gaafadhu",
   guideSub: "Qajeelfama appii (yaalii)",
@@ -1049,6 +1060,13 @@ const om = {
   sendToEwla: "Gabaasa EWLA-tti ergi",
   ewlaAddress: "Waajjira muummee: Bulgaria Mazoria, Waldaa Qulqulluu Mikaa'eel duuba (Gamtaa Afrikaa bira), Finfinnee",
   ewlaBranches: "Waajjiraalee naannoo: Adaamaa, Hawaasaa, Baahir Daar, Dirree Dhawaa, Gaambeellaa, Asoosaa, Jigjigaa, Samaraa",
+  hoursShort: "sa'aatii",
+  groupHealth: "Tajaajila fayyaa isinitti dhihoo",
+  groupPolice: "Poolisii isinitti dhihoo",
+  groupLegal: "Gargaarsa seeraa bilisaa",
+  seeAll: "Hunda ({n}) ilaali",
+  in72Medicine: "Qorichi sa'aatii 72 keessatti fudhatame HIV (PEP) fi ulfa (qoricha ulfa ittisu kan yeroo balaa) ittisuu danda'a.",
+  in72Evidence: "Ragaan akka eegamuuf uffata korojoo waraqaa keessa kaa'aa; yoo dandeessan hin dhiqatinaa.",
 };
 
 const ti = {
@@ -1385,7 +1403,6 @@ const ti = {
   noPhone: "ስልኪ ኣይተመዝገበን",
   showMore: "ተወሳኺ ኣርኢ",
   nearSource: "ቦታታትን ቁጽሪ ስልክታትን ካብ OpenStreetMap ዝመጹ እዮም። ንምድላይ ግምታዊ ከባቢ (ኣስታት 1 ኪ.ሜ) ጥራይ ይለኣኽ።",
-  why72: "ንምንታይ 72 ሰዓት?",
   guideBtn: "ሕተቱ",
   guideTitle: "መላ ሕተቱ",
   guideSub: "መምርሒ ኣፕ (ፈተነ)",
@@ -1399,6 +1416,13 @@ const ti = {
   sendToEwla: "ጸብጻብ ናብ EWLA ስደድ",
   ewlaAddress: "ቀንዲ ቤት ጽሕፈት፦ ቡልጋሪያ ማዞርያ፣ ድሕሪ ቤተ ክርስቲያን ቅዱስ ሚካኤል (ጥቓ ሕብረት ኣፍሪቃ)፣ ኣዲስ ኣበባ",
   ewlaBranches: "ናይ ክልል ቤት ጽሕፈታት፦ ኣዳማ፣ ሃዋሳ፣ ባሕር ዳር፣ ድሬ ዳዋ፣ ጋምቤላ፣ ኣሶሳ፣ ጅግጅጋ፣ ሰመራ",
+  hoursShort: "ሰዓት",
+  groupHealth: "ኣብ ጥቓኹም ዘለዉ ትካላት ጥዕና",
+  groupPolice: "ኣብ ጥቓኹም ዘለዉ ፖሊስ",
+  groupLegal: "ነጻ ሕጋዊ ሓገዝ",
+  seeAll: "ኩሉ ({n}) ርኣዩ",
+  in72Medicine: "ኣብ ውሽጢ 72 ሰዓት ዝተወስደ ፈውሲ ንHIV (PEP) ከምኡ እውን ንጥንሲ (ናይ ህጹጽ መከላኸሊ ጥንሲ) ክከላኸል ይኽእል።",
+  in72Evidence: "መርትዖ ምእንቲ ክዕቀብ ክዳውንቲ ኣብ ናይ ወረቐት ቦርሳ ኣቐምጡ፤ እንተተኻእለ ኣይትሕጸቡ።",
 };
 
 export const LANGS = { en, am, om, ti };
