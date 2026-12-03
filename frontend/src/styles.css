@@ -15,10 +15,10 @@
   --mist: #f6f5f3; /* quiet fills: inputs, list groups */
   --line: #e8e6e2;
   --ink: #1c1b1a;
-  --stone: #76736e; /* secondary text (5:1 on white) */
+  --stone: #5f5c57; /* secondary text (6.6:1 on white, 5.6:1 on the sand page) */
   --flame: #f29d38; /* brand */
   --flame-press: #f7c46e; /* pressed / held */
-  --ember: #b85c08; /* orange text and icons on white */
+  --ember: #9a4a00; /* orange text and icons (5:1+ on white, sand and orange tints) */
   --glow: #fff1de; /* soft orange fill */
   --danger: #c62828;
   --good: #1e7a46;
@@ -1309,7 +1309,9 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .report-sheet-head .round, .guide-head .round { width: 44px; height: 44px; }
 
 /* 731 before the line is live: no link, a "Coming soon" chip, dimmed. */
-.code-note.soon, .silent-line.soon { cursor: default; opacity: 0.8; margin: 0; }
+.code-note.soon, .silent-line.soon { cursor: default; }
+.silent-line.soon { margin: 0 0 28px; }
+.code-note.soon { margin: 14px 0 0; }
 .soon-chip {
   display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px;
   background: var(--glow); color: var(--ember); font-size: 12.5px; font-weight: 700; vertical-align: 1px;
@@ -1357,14 +1359,14 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .segmented { background: #efe2d2; border-color: var(--glass-edge); }
 .form input:not([type='checkbox']):not([type='radio']), .form select, .form textarea, .card input,
 .pin-input, .search-box input {
-  background: #fff; border: 1.5px solid rgba(28, 27, 26, 0.24);
+  background: #fff; border: 1.5px solid rgba(28, 27, 26, 0.5);
 }
 .form input:focus, .form select:focus, .form textarea:focus, .card input:focus, .pin-input:focus, .search-box input:focus {
   border-color: var(--ember); outline: 2px solid rgba(226, 120, 20, 0.25); outline-offset: 1px;
 }
 .round, .ghost, .row button:not(.primary), .stack button:not(.primary):not(.danger), .with-icon:not(.danger):not(.primary),
 fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on) {
-  background: #fff; border: 1px solid rgba(28, 27, 26, 0.18);
+  background: #fff; border: 1px solid rgba(28, 27, 26, 0.3);
 }
 .round.exit { border-color: var(--flame); }
 /* Boxes inside a white card get a soft tint so they still stand apart */
@@ -1376,3 +1378,27 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
 .relock .sheet { border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
 .viewer { background: #f5eadc; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .nav-top, .nav-bottom { background: #fff !important; border: 1px solid var(--glass-edge); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.shell::before { display: none; } /* the old peach glow: the page is plain sand now */
+/* Camera, voice, video and note screens are dark: their plain buttons stay dark */
+.overlay .row button:not(.primary) { background: #2b2a28; border-color: #4a4744; color: #fff; }
+.overlay .error { color: #ff8a80; }
+/* Setup page */
+.gate-card { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.pin-box { background: #fff; border: 1.5px solid rgba(28, 27, 26, 0.5); }
+.dot { border-color: #8e8a84; }
+.lang-chip { background: #fff; border-color: rgba(28, 27, 26, 0.24); }
+/* Note tiles: the time pill must not cover the text */
+.tile-meta { background: #fff; border: 1px solid var(--glass-edge); backdrop-filter: none; -webkit-backdrop-filter: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-note { -webkit-line-clamp: 3; }
+/* Leftover glass: solid white */
+.capture-panel, .tile, .person, .pick, .near-list, .call-tile, .place-results button, .rec-set { background: #fff; }
+.in72, .tile-del { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+@media (min-width: 900px) {
+  .tabs { background: #fff; border-right: 1px solid var(--glass-edge); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tab.on { background: var(--glow); }
+}
+/* Reduced motion: the SOS ring still fills while she holds, because it is progress, not decoration */
+@media (prefers-reduced-motion: reduce) {
+  .sos-hold.holding .sos-ring { animation: sos-fill var(--hold) linear forwards !important; }
+}

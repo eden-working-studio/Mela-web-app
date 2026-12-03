@@ -52,7 +52,7 @@ export function PhotoCapture({ s, onDone, onCancel }) {
     }, 'image/jpeg', 0.85);
   }
 
-  if (error) return <Overlay><p className="error">{error}</p><button type="button" onClick={onCancel}>{s.cancel}</button></Overlay>;
+  if (error) return <Overlay><p className="error">{error}</p><div className="row"><button type="button" onClick={onCancel}>{s.cancel}</button></div></Overlay>;
   return (
     <Overlay>
       <video ref={video} autoPlay playsInline muted className="preview" />
@@ -120,7 +120,7 @@ export function MediaCapture({ kind, s, onDone, onCancel }) {
 
   const stop = () => recorder.current?.state === 'recording' && recorder.current.stop();
 
-  if (state === 'error') return <Overlay><p className="error">{s.cameraDenied}</p><button type="button" onClick={onCancel}>{s.cancel}</button></Overlay>;
+  if (state === 'error') return <Overlay><p className="error">{s.cameraDenied}</p><div className="row"><button type="button" onClick={onCancel}>{s.cancel}</button></div></Overlay>;
 
   if (dark) {
     return (
