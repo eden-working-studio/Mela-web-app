@@ -64,7 +64,7 @@ export async function startSos(key, { decoy = false } = {}) {
     // 4. Save encrypted; then (unless she chose "Don't send") send to police + EWLA.
     const item = await makeItem({ type: 'audio', blob: new Blob(chunks, { type: rec.mimeType || mimeType }) });
     await keep(key, item);
-    savedListeners.forEach((fn) => fn());
+    savedListeners.forEach((fn) => fn({ sent: sendIt }));
     if (!sendIt) { key = null; return; } // kept in her files only
     await createReport(key, {
       receivers: ['police', 'ewla'],

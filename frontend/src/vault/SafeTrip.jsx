@@ -139,9 +139,9 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
         <div className="form-col">
           <fieldset className="card">
             <legend className="ci-legend"><Icon name="pin" size={20} /> {s.ciWhere}</legend>
-            <div className="segmented" role="radiogroup">
+            <div className="segmented" role="group">
               {[['car', s.tripCar], ['place', s.tripPlace]].map(([m, label]) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{label}</button>
+                <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{label}</button>
               ))}
             </div>
             {mode === 'car' ? (
@@ -215,13 +215,13 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
 
           <fieldset className="card">
             <legend className="ci-legend"><Icon name="clock" size={20} /> {s.ciWhen}</legend>
-            <div className="durations" role="radiogroup" aria-label={s.ciWhen}>
+            <div className="durations" role="group" aria-label={s.ciWhen}>
               {DURATIONS.map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'dur on' : 'dur'} onClick={() => setMinutes(m)}>
+                <button key={m} type="button" aria-pressed={minutes === m} className={minutes === m ? 'dur on' : 'dur'} onClick={() => setMinutes(m)}>
                   {{ 30: s.m30, 60: s.h1, 120: s.h2, 180: s.h3 }[m]}
                 </button>
               ))}
-              <button type="button" role="radio" aria-checked={minutes === 'custom'} className={minutes === 'custom' ? 'dur on' : 'dur'} onClick={() => setMinutes('custom')}>
+              <button type="button" aria-pressed={minutes === 'custom'} className={minutes === 'custom' ? 'dur on' : 'dur'} onClick={() => setMinutes('custom')}>
                 {s.customDur}
               </button>
             </div>
@@ -237,9 +237,9 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
                   onChange={(e) => setCustomN(e.target.value.replace(/\D/g, ''))}
                   autoFocus
                 />
-                <div className="segmented" role="radiogroup">
+                <div className="segmented" role="group">
                   {[['hours', s.hoursUnit], ['days', s.daysUnit]].map(([u, label]) => (
-                    <button key={u} type="button" role="radio" aria-checked={customUnit === u} className={customUnit === u ? 'on' : ''} onClick={() => setCustomUnit(u)}>{label}</button>
+                    <button key={u} type="button" aria-pressed={customUnit === u} className={customUnit === u ? 'on' : ''} onClick={() => setCustomUnit(u)}>{label}</button>
                   ))}
                 </div>
               </div>

@@ -173,13 +173,12 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
       {/* Files open right here under the card (no new page). */}
       {folder && (
         <section className="files-open" aria-label={s.myFiles}>
-            <div className="filters" role="radiogroup" aria-label={s.myFiles}>
+            <div className="filters" role="group" aria-label={s.myFiles}>
               {FILTERS.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => (
                 <button
                   key={f.id}
                   type="button"
-                  role="radio"
-                  aria-checked={folder === f.id}
+                  aria-pressed={folder === f.id}
                   className={folder === f.id ? 'filter on' : 'filter'}
                   onClick={() => setFolder(f.id)}
                 >

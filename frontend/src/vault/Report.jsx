@@ -243,9 +243,9 @@ function ThankYou({ s, done, compact, onSave, onSkip }) {
       ) : (
       <form className="form thanks-form" onSubmit={save}>
         <p className="hint">{s.contactAfterText}</p>
-        <div className="segmented three" role="radiogroup" aria-label={s.contactHow}>
+        <div className="segmented three" role="group" aria-label={s.contactHow}>
           {METHODS.map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={c.method === m} className={c.method === m ? 'on' : ''} onClick={() => setContact({ method: m })}>{methodName[m]}</button>
+            <button key={m} type="button" aria-pressed={c.method === m} className={c.method === m ? 'on' : ''} onClick={() => setContact({ method: m })}>{methodName[m]}</button>
           ))}
         </div>
         {c.method === 'visit' && (

@@ -29,6 +29,8 @@ const TABS = [
 // `decoy` = opened with the emergency PIN: looks the same, shows nothing, saves and sends nothing.
 export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit, onKeepAwake }) {
   const s = t(lang);
+  const sNow = useRef(s); // latest language, for messages from long-running work (SOS)
+  sNow.current = s;
   const [tab, setTab] = useState('records');
   const [items, setItems] = useState([]); // kept evidence, decrypted in memory only while open
   const [showSettings, setShowSettings] = useState(false);
@@ -61,13 +63,18 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
     if (!cryptoKey) return undefined;
     loadAll(cryptoKey).then(setItems);
-    const off = onSosSaved(() => loadAll(cryptoKey).then(setItems)); // SOS recording finished
+    // SOS recording finished: refresh the files and tell her what happened (only seen if Mela is open).
+    const off = onSosSaved(({ sent }) => {
+      loadAll(cryptoKey).then(setItems);
+      flash(sent ? sNow.current.sosDone : sNow.current.sosKept, 5000);
+    });
     return () => { off(); setItems([]); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cryptoKey]);
 
-  function flash(msg) {
+  function flash(msg, ms = 2200) {
     setToast(msg);
-    setTimeout(() => setToast(''), 2200);
+    setTimeout(() => setToast(''), ms);
   }
 
 

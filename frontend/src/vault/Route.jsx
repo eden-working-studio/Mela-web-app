@@ -71,9 +71,9 @@ export default function Route({ s, lang, onKeepAwake }) {
         {demo && (
           <div className="leave">
             <span className="leave-label">{s.leaving}</span>
-            <div className="segmented three" role="radiogroup" aria-label={s.leaving}>
+            <div className="segmented three" role="group" aria-label={s.leaving}>
               {[['now', s.leaveNow], ['day', s.leaveDay], ['night', s.leaveNight]].map(([k, label]) => (
-                <button key={k} type="button" role="radio" aria-checked={leave === k} className={leave === k ? 'on' : ''} onClick={() => { setLeave(k); setChosen(null); }}>
+                <button key={k} type="button" aria-pressed={leave === k} className={leave === k ? 'on' : ''} onClick={() => { setLeave(k); setChosen(null); }}>
                   {label}
                 </button>
               ))}
@@ -200,11 +200,11 @@ function PlanForm({ s, lang, demo, onPlanned, onDemo }) {
         <span className="journey-dot" aria-hidden="true" />
         <div className="plan-field">
           <span className="plan-label">{s.fromLabel}</span>
-          <div className="segmented" role="radiogroup" aria-label={s.fromLabel}>
-            <button type="button" role="radio" aria-checked={useHere} className={useHere ? 'on' : ''} onClick={() => setUseHere(true)}>
+          <div className="segmented" role="group" aria-label={s.fromLabel}>
+            <button type="button" aria-pressed={useHere} className={useHere ? 'on' : ''} onClick={() => setUseHere(true)}>
               <Icon name="navigate" size={16} /> {s.myLocation}
             </button>
-            <button type="button" role="radio" aria-checked={!useHere} className={!useHere ? 'on' : ''} onClick={() => setUseHere(false)}>{s.anotherPlace}</button>
+            <button type="button" aria-pressed={!useHere} className={!useHere ? 'on' : ''} onClick={() => setUseHere(false)}>{s.anotherPlace}</button>
           </div>
           {!useHere && (
             <div className="search-box">

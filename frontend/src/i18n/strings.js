@@ -133,7 +133,7 @@ const en = {
   today: "Today",
   yesterday: "Yesterday",
   tabRoute: "Navigate",
-  routeTitle: "Safest route",
+  routeTitle: "Navigate",
   routeIntro: "Compare walking routes before you go. Mela shows which one is safer at the time you leave, and why.",
   demoArea: "Demo area: the streets are real, the safety data is invented for this demo.",
   leaving: "Leaving",
@@ -375,6 +375,8 @@ const en = {
   resetLocked: "Too many tries. Wait 5 minutes, then try again.",
   resetDuress: "Choose a PIN that is different from your emergency PIN.",
   resetNoCode: "No recovery code? Then the files on this phone can't be opened. Reports you already sent are safe with EWLA.",
+  sosDone: "SOS is on its way to the police and EWLA. The recording is saved in your files.",
+  sosKept: "SOS cancelled. The recording is kept in your files and not sent.",
 };
 
 const am = {
@@ -509,7 +511,7 @@ const am = {
   today: "ዛሬ",
   yesterday: "ትናንት",
   tabRoute: "አሰሳ",
-  routeTitle: "ደህንነቱ የተጠበቀ መንገድ",
+  routeTitle: "አሰሳ",
   routeIntro: "ከመሄድዎ በፊት የእግር መንገዶችን ያወዳድሩ። መላ በሚወጡበት ሰዓት የትኛው መንገድ ይበልጥ ደህንነቱ የተጠበቀ እንደሆነ እና ለምን እንደሆነ ያሳያል።",
   demoArea: "የማሳያ አካባቢ፦ መንገዶቹ እውነተኛ ናቸው፤ የደህንነት መረጃው ለማሳያ የተዘጋጀ ነው።",
   leaving: "የሚወጡበት",
@@ -751,6 +753,8 @@ const am = {
   resetLocked: "በጣም ብዙ ሙከራ። 5 ደቂቃ ጠብቀው እንደገና ይሞክሩ።",
   resetDuress: "ከአደጋ ጊዜ ሚስጥር ቁጥርዎ የተለየ ይምረጡ።",
   resetNoCode: "የመመለሻ ኮድ የለዎትም? እንግዲያው በዚህ ስልክ ያሉ ፋይሎች ሊከፈቱ አይችሉም። አስቀድመው የላኳቸው ሪፖርቶች ከEWLA ጋር ደህና ናቸው።",
+  sosDone: "SOS ወደ ፖሊስና ወደ EWLA እየተላከ ነው። ቅጂው በፋይሎችዎ ውስጥ ተቀምጧል።",
+  sosKept: "SOS ተሰርዟል። ቅጂው በፋይሎችዎ ውስጥ ተቀምጧል፤ አልተላከም።",
 };
 
 const om = {
@@ -885,7 +889,7 @@ const om = {
   today: "Har'a",
   yesterday: "Kaleessa",
   tabRoute: "Qajeelfama",
-  routeTitle: "Karaa nageenya qabu",
+  routeTitle: "Qajeelfama",
   routeIntro: "Osoo hin deemin karaawwan miillaa wal bira qabaa ilaalaa. Mela yeroo isin baatan karaan kam caalaa nageenya akka qabuu fi maaliif akka ta'e isinitti agarsiisa.",
   demoArea: "Naannoo agarsiisaa: karaawwan dhugaa dha, odeeffannoon nageenyaa agarsiisaaf qophaa'e.",
   leaving: "Yeroo baatu",
@@ -1127,6 +1131,8 @@ const om = {
   resetLocked: "Yaaliin baay'ateera. Daqiiqaa 5 eegaatii irra deebi'aa yaalaa.",
   resetDuress: "PIN balaa tasaa keessan irraa adda kan ta'e filadhaa.",
   resetNoCode: "Koodii deebisaa hin qabduu? Yoos faayilonni bilbila kana irra jiran banamuu hin danda'an. Gabaasni dursitanii ergitan EWLA biratti nagaa dha.",
+  sosDone: "SOS gara poolisii fi EWLA deemaa jira. Waraabbiin faayiloota keessan keessa kuufameera.",
+  sosKept: "SOS haqameera. Waraabbiin faayiloota keessan keessa kuufameera, hin ergamne.",
 };
 
 const ti = {
@@ -1261,7 +1267,7 @@ const ti = {
   today: "ሎሚ",
   yesterday: "ትማሊ",
   tabRoute: "መምርሒ",
-  routeTitle: "ውሑስ መገዲ",
+  routeTitle: "መምርሒ",
   routeIntro: "ቅድሚ ምኻድኩም መገድታት እግሪ ኣወዳድሩ። መላ ኣብ እትወጹሉ ሰዓት ኣየናይ መገዲ ዝያዳ ውሑስ ምዃኑን ስለምንታይን የርእየኩም።",
   demoArea: "ናይ መርኣያ ከባቢ፦ መገድታት ሓቀኛታት እዮም፤ ሓበሬታ ድሕንነት ንመርኣያ ዝተዳለወ እዩ።",
   leaving: "እትወጹሉ",
@@ -1503,6 +1509,8 @@ const ti = {
   resetLocked: "ብዙሕ ፈተነ። 5 ደቒቕ ተጸቢኹም ደጊምኩም ፈትኑ።",
   resetDuress: "ካብ ናይ ሓደጋ ሚስጥራዊ ቁጽርኹም ዝተፈልየ ምረጹ።",
   resetNoCode: "ናይ ምምላስ ኮድ የብልኩምን? እምበኣር ኣብዚ ስልኪ ዘለዉ ፋይላት ክኽፈቱ ኣይክእሉን። ዝሰደድኩምዎም ጸብጻባት ምስ EWLA ውሑሳት እዮም።",
+  sosDone: "SOS ናብ ፖሊስን EWLAን ይኸይድ ኣሎ። እቲ ቅዳሕ ኣብ ፋይላትኩም ተዓቂቡ ኣሎ።",
+  sosKept: "SOS ተሰሪዙ። እቲ ቅዳሕ ኣብ ፋይላትኩም ተዓቂቡ ኣሎ፣ ኣይተሰደደን።",
 };
 
 export const LANGS = { en, am, om, ti };
