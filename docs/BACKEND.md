@@ -307,16 +307,19 @@ those with 404, so the phone keeps everything queued and nothing is lost. To con
 
 ## 7. Who does what (5 people)
 
-| Person | Owns | First thing to show working |
-|--------|------|-----------------------------|
-| **1. Team lead** | `main.py`, `db.py`, folder layout, `.env`, merging, connecting the front end, deploy | `uvicorn` runs; the app's Check-in says **"Protected"** |
-| **2. Alerts & reports** | 3.1, 3.2, 3.3 | SOS in the app → alert row in the database; report → app shows **"Sent"** with a case code |
-| **3. Check-in & SMS** | 3.4, `timer.py`, `sms.py` | 2-minute check-in not ended → SMS printed (console), then a real SMS (gateway) |
-| **4. 731 line** | 3.5, the demo phone | Call the demo number, stay silent → recording + alert in the database |
-| **5. Dashboards** | 3.6 API + EWLA / police pages | Staff log in and see the alert from person 2 and the recording from person 4 |
+| Person | Owns | Files in `backend/app/` | First thing to show working |
+|--------|------|-------------------------|-----------------------------|
+| **Eden** (lead) | Skeleton, shared code, **Check-in** (3.4), SMS (4.1), connecting the live site (6.1) | `main.py`, `db.py`, `sms.py`, `timer.py`, `routers/trips.py` | A check-in not ended in time → SMS printed (console), then a real SMS (gateway) |
+| **Dagi** | **AI guide** (`POST /api/guide/ask`) and **Help** places near her (`GET /api/help/nearby`) | `routers/guide.py`, `routers/help.py` | Help → "Show places near me" comes from our server |
+| **Edi** | **Navigation**: place search, walking routes, safety data (3.7) | `routers/navigate.py` | Navigate works with no outside server called from the phone |
+| **Tsio** | **Documents and reports** (3.2, 3.3), **EWLA and police dashboards** (3.6) | `routers/reports.py`, `routers/staff.py` | Report → app shows **"Sent"** with a case code; EWLA staff see it, police don't |
+| **Turkeet** | **SOS and alerts** (3.1), **731 line** (3.5), **security** (login, roles, audit, limits) | `routers/alerts.py`, `routers/voice.py`, `security.py` | Hold SOS → alert row + SMS; a staff page without a token is refused |
 
-Start order: person 1 makes the skeleton (about 30 minutes) and pushes it. Everyone else then works in their own
-router file, so you rarely touch the same file. Use one branch per person and small pull requests.
+Start order: Eden makes the skeleton (about 30 minutes) and pushes it. Everyone else then works in their own
+files, so you rarely touch the same file. One branch per person (`backend/<part>`), small pull requests.
+Hand-overs: Turkeet gives Tsio the staff login; Eden gives Turkeet `send_sms()`; Tsio gives Turkeet `/api/reports`.
+
+The same plan, with each person's steps, is shared with the team as a document ("Mela backend: who builds what").
 
 ---
 
