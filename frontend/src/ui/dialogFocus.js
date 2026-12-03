@@ -9,9 +9,10 @@ export function dialogFocus(node) {
   const before = document.activeElement;
   queueMicrotask(() => {
     if (node.contains(document.activeElement)) return; // an autoFocus field already has it
-    const first = node.querySelector(FOCUSABLE);
-    if (first) first.focus();
-    else { node.tabIndex = -1; node.focus(); }
+    // Focus the pop-up itself, not its first button: screen readers read its title, and no
+    // ring jumps onto a button she didn't choose. Tab then moves into it.
+    node.tabIndex = -1;
+    node.focus();
   });
   const trap = (e) => {
     if (e.key !== 'Tab') return;
@@ -19,8 +20,9 @@ export function dialogFocus(node) {
     if (!list.length) return;
     const first = list[0];
     const last = list[list.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    const at = document.activeElement;
+    if (e.shiftKey && (at === first || at === node)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (at === last || at === node)) { e.preventDefault(); first.focus(); }
   };
   node.addEventListener('keydown', trap);
   return () => {

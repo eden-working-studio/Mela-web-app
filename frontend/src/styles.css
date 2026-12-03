@@ -1402,3 +1402,11 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
 @media (prefers-reduced-motion: reduce) {
   .sos-hold.holding .sos-ring { animation: sos-fill var(--hold) linear forwards !important; }
 }
+/* Pop-ups never run off a short phone screen: they scroll inside instead */
+.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+[role='dialog']:focus { outline: none; }
+/* Recovery code: calm, warm box; digits dark brown instead of hard black */
+.rec-code {
+  background: #fff4e6; border: 1px solid var(--glass-edge); box-shadow: none;
+  color: #3a2614; font-size: clamp(24px, 7.5vw, 30px); gap: 8px 16px;
+}
