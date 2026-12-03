@@ -128,7 +128,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
     if (sending) return undefined;
     setError('');
     let id = null;
-    let sent = false;
+    let sent = decoy && navigator.onLine; // decoy: looks exactly like a real send
     if (!decoy) {
       setSending(true);
       try {
@@ -150,7 +150,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   }
 
   // Pop-ups go to <body> so they sit in the middle of the screen, even when the form is inside the Home sheet.
-  const popup = (node) => createPortal(<div className="sheet-backdrop center" role="dialog" aria-modal="true" ref={dialogFocus}>{node}</div>, document.body);
+  const popup = (node) => createPortal(<div className="sheet-backdrop center" role="dialog" aria-modal="true" aria-labelledby="thanks-title" ref={dialogFocus}>{node}</div>, document.body);
   const finish = () => { setDone(null); onDone?.(); };
   const overlays = (
     <>
@@ -211,7 +211,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const sendBtn = (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary wide-btn with-icon" disabled={sending}><Icon name="send" size={20} /> {s.sendToEwla}</button>
+      <button type="submit" className="primary wide-btn with-icon" disabled={sending}><Icon name="send" size={20} /> {sending ? s.sendingReport : s.sendToEwla}</button>
     </>
   );
 
@@ -234,14 +234,23 @@ function ThankYou({ s, done, onSave, onSkip }) {
   const [offer, setOffer] = useState(false); // the optional contact form, folded until she asks
   const [c, setC] = useState({ ...NO_CONTACT, method: 'call' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false); // one save per tap
   const setContact = (patch) => setC((x) => ({ ...x, ...patch }));
   const methodName = { call: s.byCall, sms: s.bySms, visit: s.byVisit };
 
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
+    if (saving) return undefined;
     if (!/^\+?\d{9,13}$/.test(c.phone.replace(/\s/g, ''))) return setError(s.checkPhone);
     if (c.method === 'visit' && !c.visitDate) return setError(s.needVisitDate);
-    onSave({ ...c, phone: c.phone.replace(/\s/g, '') });
+    setError('');
+    setSaving(true);
+    try {
+      await onSave({ ...c, phone: c.phone.replace(/\s/g, '') });
+    } catch {
+      setError(s.saveFailed); // keep what she typed, so she can try again
+      setSaving(false);
+    }
     return undefined;
   }
 
@@ -250,8 +259,8 @@ function ThankYou({ s, done, onSave, onSkip }) {
       <div className="thanks-head">
         <span className="thanks-mark"><Icon name="check" size={22} /></span>
         <div>
-          <h2>{s.thanksTitle}</h2>
-          <p className="hint">{(done.sent ? s.thanksSent : s.thanksQueued).replace('{to}', done.to)}</p>
+          <h2 id="thanks-title">{s.thanksTitle}</h2>
+          <p className="hint">{(done.sent ? s.thanksSent : navigator.onLine ? s.thanksServerWait : s.thanksQueued).replace('{to}', done.to)}</p>
         </div>
       </div>
 
@@ -296,7 +305,7 @@ function ThankYou({ s, done, onSave, onSkip }) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="row">
           <button type="button" onClick={onSkip}>{s.skip}</button>
-          <button type="submit" className="primary">{s.saveContact}</button>
+          <button type="submit" className="primary" disabled={saving}>{s.saveContact}</button>
         </div>
       </form>
       )}

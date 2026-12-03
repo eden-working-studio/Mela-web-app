@@ -6,5 +6,5 @@ import { send } from './outbox.js';
 
 export async function sendDuressAlert(source) {
   const location = await getLocation(3000);
-  return send('/api/alerts', { source, deviceId: await deviceId(), location, at: new Date().toISOString() });
+  return send('/api/alerts', { id: crypto.randomUUID(), source, deviceId: await deviceId(), location, at: new Date().toISOString() });
 }

@@ -19,15 +19,21 @@ export async function flush() {
     const msgs = (await getOutbox()).sort((a, b) => first(a) - first(b) || a.id - b.id);
     for (const msg of msgs) {
       let res;
+      // A timeout, so one request hanging on bad 2G can never hold back an SOS alert behind it.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15_000);
       try {
         res = await fetch(msg.path, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(msg.body),
           cache: 'no-store',
+          signal: ctrl.signal,
         });
       } catch {
         break; // no connection: stop, everything is retried later
+      } finally {
+        clearTimeout(timer);
       }
       // Server said no (not built yet, busy, error): keep it, and go on with the NEXT message,
       // so one stuck message can never hold back an SOS alert.

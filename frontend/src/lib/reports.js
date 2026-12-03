@@ -24,7 +24,7 @@ function change(key, fn) {
   return run;
 }
 
-export async function createReport(key, { receivers, description, items, contact }) {
+export async function createReport(key, { receivers, description, items, contact, alertId = null }) {
   const report = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
@@ -35,6 +35,7 @@ export async function createReport(key, { receivers, description, items, contact
     contact, // { method: 'call'|'sms'|'visit'|'app', phone, safeTime, visitDate, codeWord }
     status: 'waiting', // waiting → sent
     caseCode: null,
+    alertId, // SOS recording: the id of its SOS alert, so the dashboard can show them together
   };
   await change(key, (reports) => { reports.unshift(report); });
   return report;

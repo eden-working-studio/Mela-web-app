@@ -54,7 +54,7 @@ and **already calls the endpoints below**. Build them exactly as written, and th
 
 ```json
 {
-  "id": "6f1c…",                       // only for SOS (so it can be cancelled); may be missing
+  "id": "6f1c…",                       // always sent: a resend has the same id, so save it once
   "source": "sos",                     // sos | duress_pin | duress_pin_files | duress_pin_recheck
   "deviceId": "b2a9…",
   "location": { "lat": 9.0108, "lng": 38.7613, "accuracy": 20 },
@@ -95,6 +95,7 @@ Server: mark the alert *cancelled by her*, keep it in the list (greyed out), and
   "contact": { "method": "app", "phone": "", "safeTime": "anytime", "visitDate": "", "codeWord": "" },
   "status": "waiting",
   "caseCode": null,
+  "alertId": null,                     // SOS recording: the id of its SOS alert (show them together)
   "deviceId": "b2a9…"
 }
 ```

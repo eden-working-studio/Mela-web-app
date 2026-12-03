@@ -75,6 +75,7 @@ export async function startSos(key, { decoy = false, description = 'SOS: automat
         description,
         items: [item],
         contact: { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' },
+        alertId: sosId,
       });
       await flushReports(key); // sent now if online; otherwise the next time she opens Mela
     } catch {

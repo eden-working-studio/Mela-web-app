@@ -53,7 +53,11 @@ export async function syncTrip(key, trip) {
       return null;
     }
     const ok = { ...now, serverOk: true };
-    if (ok.deadlineAt !== trip.deadlineAt) send(`/api/trips/${trip.id}/extend`, { deadlineAt: ok.deadlineAt });
+    // The server may hold an OLDER end time: a resend of the same id is ignored (BACKEND §2), so if
+    // she added time while waiting, the server would alert too early. Send the end time whenever it
+    // differs from the one in the very first request.
+    const firstDeadline = new Date(new Date(trip.startedAt).getTime() + trip.minutes * 60_000).toISOString();
+    if (ok.deadlineAt !== firstDeadline) send(`/api/trips/${trip.id}/extend`, { deadlineAt: ok.deadlineAt });
     await saveTrip(key, ok);
     return ok;
   })().finally(() => { syncing = null; });
@@ -79,12 +83,17 @@ export async function pingLocation(trip) {
 // duress = true: entered the emergency PIN. Looks like a normal cancel, but the server alerts at once.
 export async function endTrip(key, trip, { duress = false } = {}) {
   await saveTrip(key, null);
+  // ALWAYS queue the cancel, even if the phone thinks the server never got the trip: on 2G the
+  // trip can arrive while the answer is lost, and then a missing cancel means a false alarm.
+  // A cancel for an unknown trip is harmless (BACKEND §3.4 answers 200).
+  // Queued, so a cancel typed offline still reaches the server. Offline for long? She can also cancel by USSD/SMS (FR-4.10).
+  const location = await getLocation(3000);
   if (trip.serverOk) {
-    // Queued, so a cancel typed offline still reaches the server. Offline for long? She can also cancel by USSD/SMS (FR-4.10).
-    send(`/api/trips/${trip.id}/cancel`, { duress, location: await getLocation(3000), at: new Date().toISOString() });
-  } else if (duress) {
-    // The server never had this trip, so there is nothing to cancel: send the silent alert directly.
-    sendDuressAlert('duress_pin');
+    send(`/api/trips/${trip.id}/cancel`, { duress, location, at: new Date().toISOString() });
+  } else {
+    // Maybe unknown to the server: stop any timer quietly, and if it was the emergency PIN,
+    // send the silent alert directly (the cancel alone might reach nobody).
+    send(`/api/trips/${trip.id}/cancel`, { duress: false, location, at: new Date().toISOString() });
+    if (duress) sendDuressAlert('duress_pin');
   }
-  // Not on the server and not duress: nothing to tell it (a sync still in flight cancels it itself).
 }

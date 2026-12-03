@@ -12,8 +12,12 @@ const cleanPhone = (p) => p.replace(/\s/g, '');
 
 // Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not check in
 // with her PIN in time, the SERVER alerts her contacts and the police with her last location.
+let decoyTrip = null; // memory only, gone when the page reloads (nothing written in emergency-PIN mode)
+
 export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
-  const [trip, setTrip] = useState(null);
+  const [trip, setTripState] = useState(decoy ? decoyTrip : null);
+  // Emergency-PIN Mela: the trip lives in memory only, but must survive a tab switch like a real one.
+  const setTrip = (t) => { if (decoy) decoyTrip = t; setTripState(t); };
   const [contacts, setContacts] = useState([]);
 
   useEffect(() => {
@@ -68,6 +72,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false); // one trip per tap: GPS + server can take ~15 s on 2G
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   // Contacts load after the form opens: select them all by default.
@@ -89,7 +94,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
     return c;
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const hasDetails = mode === 'car' ? f.plate.trim() : f.place.trim();
     if (!hasDetails) return setError(s.needDetails);
@@ -111,7 +116,13 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
     const details = mode === 'car'
       ? { mode, plate: f.plate.trim(), colour: f.colour.trim(), vehicleType: f.vehicleType, note: f.note.trim() }
       : { mode, place: f.place.trim(), person: f.person.trim(), note: f.note.trim() };
-    onStart({ ...details, contacts: selected, minutes: mins });
+    if (starting) return undefined;
+    setStarting(true);
+    try {
+      await onStart({ ...details, contacts: selected, minutes: mins });
+    } finally {
+      setStarting(false);
+    }
     return undefined;
   }
 
@@ -247,7 +258,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
           </fieldset>
 
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="primary wide-btn with-icon"><Icon name="shield" size={20} /> {s.startTrip}</button>
+          <button type="submit" className="primary wide-btn with-icon" disabled={starting}><Icon name="shield" size={20} /> {starting ? s.starting : s.startTrip}</button>
         </div>
       </form>
     </>
@@ -262,6 +273,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000);
+    pingLocation(trip); // at once too: Mela often locks before the first 2 minutes are up
     const ping = setInterval(() => pingLocation(trip), PING_MS);
     return () => { clearInterval(tick); clearInterval(ping); };
   }, [trip]);

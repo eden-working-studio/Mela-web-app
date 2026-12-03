@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { t, LANGS } from '../i18n/strings.js';
 import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta } from '../lib/db.js';
@@ -44,6 +45,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [filesUnlocked, setFilesUnlocked] = useState(false);
   // PIN check in the middle: if someone else picks up the phone, they meet the PIN, not her data.
   const [relock, setRelock] = useState(false);
+  const gearRef = useRef(null); // focus goes back here when Settings closes
   const lastPin = useRef(Date.now());
   // Things that must not be interrupted: recording, a recovery code on screen. While any is on,
   // the 3-minute PIN check waits and the 1-minute idle lock is paused.
@@ -118,7 +120,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             <button type="button" className="ask-btn" onClick={() => setGuide(true)}>
               <Icon name="chat" size={18} /> {s.guideBtn}
             </button>
-            <button type="button" className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
+            <button type="button" ref={gearRef} className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
               <Icon name="gear" size={22} />
             </button>
             {/* Quick exit (FR-1.3): always visible, one tap back to the calculator */}
@@ -150,7 +152,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           <section className="group form">
             <div className="settings-head">
               <h2>{s.settings}</h2>
-              <button type="button" className="round settings-x" aria-label={s.close} onClick={() => setShowSettings(false)}>
+              <button type="button" className="round settings-x" aria-label={s.close} onClick={() => { setShowSettings(false); gearRef.current?.focus(); }}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -207,15 +209,17 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         ))}
       </nav>
 
-      {toast && <p className="toast" role="status">{toast}</p>}
+      {/* In <body>, above every pop-up (pop-ups also live in <body>), so nothing can cover the PIN check. */}
+      {toast && createPortal(<p className="toast" role="status">{toast}</p>, document.body)}
 
-      {relock && (
+      {relock && createPortal(
         <Relock
           s={s}
           decoy={decoy}
           onOk={() => { lastPin.current = Date.now(); setRelock(false); }}
           onExit={onExit}
-        />
+        />,
+        document.body,
       )}
     </div>
   );

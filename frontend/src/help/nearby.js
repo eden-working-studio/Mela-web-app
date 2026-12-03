@@ -46,7 +46,7 @@ export async function nearbyPlaces(here, lang = 'en', { signal, onUpdate } = {})
     });
     let rows;
     try {
-      const res = await fetch(`${SEARCH}?${p}`, { referrerPolicy: 'strict-origin', signal });
+      const res = await fetch(`${SEARCH}?${p}`, { referrerPolicy: 'strict-origin', cache: 'no-store', signal });
       if (!res.ok) continue;
       rows = await res.json();
       ok += 1;
