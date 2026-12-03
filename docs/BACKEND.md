@@ -13,7 +13,7 @@ and **already calls the endpoints below**. Build them exactly as written, and th
 1. Read the main [README](../README.md) and run the app once (`cd frontend && npm install && npm run dev`).
 2. Read §2 (rules for every endpoint) and the part of §3 you own (§7 says who owns what).
 3. The `backend/` folder is still empty. Person 1 creates the skeleton from §6 and pushes it first.
-4. Test with [TESTING.md Part 3](TESTING.md#part-3-back-end-tests-server-team) and §8 below.
+4. Test it as in §8 below.
 5. When it runs online, connect the live site (§6.1).
 
 ---
@@ -322,7 +322,17 @@ router file, so you rarely touch the same file. Use one branch per person and sm
 
 ## 8. How to test each part (with the app open)
 
-Automated tests: [TESTING.md Part 3](TESTING.md#part-3-back-end-tests-server-team). Then, by hand:
+**Automated tests** (`cd backend && pytest`):
+
+- Write **pytest** tests with FastAPI's `TestClient`, one file per router, in `backend/tests/`.
+- Use `SMS_MODE=console`, so tests never send a real SMS.
+- Each endpoint needs at least:
+  1. a normal request → 200 and the right JSON,
+  2. **the same request twice** → still 200, still one row (the phone's offline queue resends),
+  3. a broken body → 4xx.
+- Check-in timer: make a trip due, run one loop of the timer, check that the SMS was "sent" once and the trip is `alerted`.
+
+**With the app open**, by hand:
 
 1. **Reports:** Home → Report to EWLA → Send. The report in *My reports* changes from "Saved on this phone" to **"Sent"**.
 2. **Check-in:** start one with 30 minutes, then use `POST /api/trips/{id}/extend` with `{"minutes": -29}` from

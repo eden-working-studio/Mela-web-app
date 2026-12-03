@@ -17,7 +17,7 @@ Built for the **BRUH-Enat Women's Tech Innovation Hackathon 2026**, Track 01 (GB
 |-----------|----------------|
 | **README.md** (this file) | Understand the app, run it, find your way around the code |
 | [**docs/BACKEND.md**](docs/BACKEND.md) | Build the server: every endpoint the app already calls, data, SMS, who does what |
-| [**docs/TESTING.md**](docs/TESTING.md) | Run the automated tests and the manual test checklist before a demo or a push |
+| [**docs/TESTING.md**](docs/TESTING.md) | Test the front end: automated tests and a manual checklist before a demo or a push |
 
 New to the team? Read this file, run the app, then go through **one** section of
 [docs/TESTING.md](docs/TESTING.md) by hand. It is the fastest way to learn what Mela does.

@@ -99,6 +99,11 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
         <PinField id="pin" label={s.pin} value={pin} onChange={typed(setPin)} />
         <PinField id="pin2" label={s.pinAgain} value={pin2} onChange={typed(setPin2)} ok={same ? s.pinMatch : ''} />
 
+        <div className="pin-tip" role="note">
+          <Icon name="lock" size={20} />
+          <p>{s.pinRemember}</p>
+        </div>
+
         {/* Emergency PIN: always shown, right under the PIN, with what it is for. */}
         <section className="duress-box" aria-labelledby="duress-title">
           <div className="duress-head">
@@ -109,11 +114,6 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
           <PinField id="duress" label={s.duressPin} hideLabel value={duress} onChange={typed(setDuress)} ok={duressOk ? s.duressOk : ''} />
           {duressClash && <p className="error duress-err" role="alert">{s.duressSame}</p>}
         </section>
-
-        <div className="pin-tip" role="note">
-          <Icon name="lock" size={20} />
-          <p>{s.pinRemember}</p>
-        </div>
 
         <label className="switch-row">
           <span><Icon name="pin" size={20} /> {s.locationConsent}</span>

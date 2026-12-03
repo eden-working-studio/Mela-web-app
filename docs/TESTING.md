@@ -1,10 +1,12 @@
-# Testing Mela
+# Testing the Mela front end
 
-How to check that Mela works before a push, a merge or a demo.
+How to check that the Mela web app (everything in `frontend/`) works before a push, a merge or a demo.
 
 - **Part 1:** automated tests (run in seconds; run them before every push).
 - **Part 2:** manual checklist (a person uses the app; run before a demo or after a big change).
-- **Part 3:** back-end tests (for the server team).
+
+Some lines need Mela's server and are marked **(server)**. Until the server exists, skip them:
+the app should then show "Saved on this phone" or "can't reach Mela's server", which is also a test.
 
 **Use fictional data only:** invented notes, photos of objects, test phone numbers.
 Never test with a real case or a real person's number.
@@ -137,7 +139,7 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 | F1 | Open **Report** | It says clearly that reports go to EWLA only (not the police), with EWLA's address |
 | F2 | Choose files, write what happened, send | Report appears in **My reports** |
 | F3 | Without a server | Status "Saved on this phone" (it will send later) |
-| F4 | With the server running | Status "Sent" with a case code |
+| F4 | **(server)** With the server running | Status "Sent" with a case code |
 | F5 | After sending, add a way to contact her (call / SMS / visit / app, safe time, code word) | Saved; optional |
 | F6 | Withdraw a report (trash + PIN) | Removed from the list |
 
@@ -162,9 +164,9 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | H1 | Add a contact (name + phone) | Saved, shown in the list |
 | H2 | Start a check-in: taxi with plate and colour, or a place/person; choose a time | Timer shows; the SMS preview shows exactly what contacts would get, without her name |
 | H3 | Without a server | Message that it can't reach Mela's server (so she isn't falsely protected) |
-| H4 | With a server: **I'm OK: check in** + PIN | Ends; no SMS |
-| H5 | Extend the time | New end time shown |
-| H6 | End with the **emergency PIN** | Looks exactly like a normal check-in, but the server sends the SMS at once |
+| H4 | **(server)** **I'm OK: check in** + PIN | Ends; no SMS |
+| H5 | **(server)** Extend the time | New end time shown |
+| H6 | **(server)** End with the **emergency PIN** | Looks exactly like a normal check-in, but the server sends the SMS at once |
 
 ### I. Navigate
 
@@ -203,7 +205,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 |---|---------|----------|
 | L1 | Open Mela with the **emergency PIN** | Looks like Mela but empty: no files, no reports, no contacts |
 | L2 | Try to save, report or check in there | Looks normal, but nothing is saved and nothing real is sent |
-| L3 | Server running | An alert `duress_pin` arrives silently |
+| L3 | **(server)** Server running | An alert `duress_pin` arrives silently |
 
 ### M. Languages
 
@@ -218,7 +220,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 |---|---------|----------|
 | N1 | Install the app (browser menu → Install / Add to Home screen) | Icon and name "Calculator" |
 | N2 | Airplane mode, open the app | Calculator works; Mela opens; files are there |
-| N3 | Save a report offline, then go online and open Mela | It sends by itself (status changes to "Sent" when the server is up) |
+| N3 | **(server)** Save a report offline, then go online and open Mela | It sends by itself (status changes to "Sent" when the server is up) |
 
 ### O. Layout and accessibility
 
@@ -229,19 +231,6 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | O3 | Use only the keyboard (Tab, Enter, Esc) | Every button reachable; a visible orange focus ring |
 | O4 | Screen reader (TalkBack / VoiceOver) on Home and Help | Buttons have names; selected filters are read as "pressed" |
 | O5 | Phone set to "reduce motion" | No animations |
-
----
-
-## Part 3. Back-end tests (server team)
-
-- Write **pytest** tests with FastAPI's `TestClient`, one file per router, in `backend/tests/`.
-- Use `SMS_MODE=console`, so tests never send a real SMS.
-- Each endpoint needs at least:
-  1. a normal request → 200 and the right JSON,
-  2. **the same request twice** → still 200, still one row (the phone's offline queue resends),
-  3. a broken body → 4xx.
-- The Check-in timer: make a trip due, run one loop of the timer, check that the SMS was "sent" once and the trip is `alerted`.
-- End-to-end with the app: [BACKEND.md §8](BACKEND.md#8-how-to-test-each-part-with-the-app-open) lists six checks.
 
 ---
 
