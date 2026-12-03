@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 *.db
 call.html
+backend/data/
+.pytest_cache/
+!.env.example

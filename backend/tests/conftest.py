@@ -1,0 +1,19 @@
+"""Shared test setup: every test run uses a fresh, empty database in a temp folder and console SMS."""
+import os
+import tempfile
+
+_tmp = tempfile.mkdtemp(prefix="mela-test-")
+os.environ["DB_PATH"] = os.path.join(_tmp, "test.db")
+os.environ["FILES_DIR"] = os.path.join(_tmp, "files")
+os.environ["SMS_MODE"] = "console"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:  # `with` runs start-up: tables are created
+        yield c

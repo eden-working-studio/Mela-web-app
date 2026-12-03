@@ -12,7 +12,7 @@ and **already calls the endpoints below**. Build them exactly as written, and th
 
 1. Read the main [README](../README.md) and run the app once (`cd frontend && npm install && npm run dev`).
 2. Read §2 (rules for every endpoint) and the part of §3 you own (§7 says who owns what).
-3. The `backend/` folder is still empty. Person 1 creates the skeleton from §6 and pushes it first.
+3. The skeleton is ready in `backend/` (see [backend/README.md](../backend/README.md)): every endpoint exists and answers 501 until its owner builds it.
 4. Test it as in §8 below.
 5. When it runs online, connect the live site (§6.1).
 
@@ -259,23 +259,27 @@ Files (recordings, photos) go in a folder outside the code (e.g. `backend/data/f
 
 ```
 backend/
+  README.md          how to run, test, and who works in which file
   app/
-    main.py          FastAPI app, includes the routers, starts the timer loop
-    db.py            SQLite connection / models
+    main.py          FastAPI app, includes the routers, creates tables, starts the timer loop
+    config.py        settings from .env
+    db.py            SQLite tables (§5), connect(), insert_once()
+    models.py        the JSON bodies the app sends (§3)
     sms.py           send_sms() with console and gateway versions
-    timer.py         the 30-second Check-in loop
+    stubs.py         not_built(): the 501 placeholder
+    security.py      staff login, roles, audit (Turkeet)
+    timer.py         the 30-second Check-in loop (Eden)
     routers/
-      alerts.py      3.1
-      reports.py     3.2, 3.3
-      trips.py       3.4
-      voice.py       3.5
-      staff.py       3.6
+      alerts.py      3.1  (Turkeet)       voice.py     3.5  (Turkeet)
+      reports.py     3.2, 3.3  (Tsio)     staff.py     3.6  (Tsio)
+      trips.py       3.4  (Eden)          navigate.py  3.7  (Edi)
+      guide.py       AI guide (Dagi)      help.py      places near her (Dagi)
   tests/             one test file per router (pytest + FastAPI TestClient)
-  requirements.txt   fastapi, uvicorn, pydantic, bcrypt, pytest, httpx
+  requirements.txt   fastapi, uvicorn, pydantic, python-dotenv, bcrypt, httpx, pytest
   .env.example       SMS_MODE, POLICE_ALERT_PHONE, SECRET_KEY (never commit the real .env)
 ```
 
-Run: `cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000`
+Run: `cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000 --no-access-log`
 then, in another terminal, `cd frontend && npm run dev`.
 
 Open http://localhost:8000/docs for FastAPI's test page, where you can try every endpoint by hand.

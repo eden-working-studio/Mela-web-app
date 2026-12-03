@@ -29,7 +29,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 | Part | State |
 |------|-------|
 | Front end (React web app) | **Done.** Works offline, installable, 4 languages |
-| Back end (FastAPI server) | **To build.** Plan in [docs/BACKEND.md](docs/BACKEND.md). Until it exists, reports stay "Saved on this phone" and Check-in says it can't reach Mela's server |
+| Back end (FastAPI server) | **Skeleton ready, parts being built.** Start with [backend/README.md](backend/README.md); plan in [docs/BACKEND.md](docs/BACKEND.md). Until a part is built, reports stay "Saved on this phone" and Check-in says it can't reach Mela's server |
 | 731 silent line | Needs a phone line (demo SIM) and later an Ethio telecom short code |
 | Partner dashboards (EWLA, police) | To build, with the back end |
 | Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
@@ -142,7 +142,7 @@ frontend/
     i18n/strings.js    Every text, in 4 languages
   public/              Icons; the app manifest and offline service worker are generated at build
   vite.config.js       Dev server, /api forwarding to the back end, offline (PWA) setup
-backend/               FastAPI server (to build; see docs/BACKEND.md)
+backend/               FastAPI server: skeleton ready (see backend/README.md)
 docs/                  BACKEND.md, TESTING.md
 netlify.toml           How Netlify builds and serves the live app
 ```
