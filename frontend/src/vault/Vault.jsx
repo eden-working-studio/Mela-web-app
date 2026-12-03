@@ -148,6 +148,12 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
 
         {showSettings && (
           <section className="group form">
+            <div className="settings-head">
+              <h2>{s.settings}</h2>
+              <button type="button" className="round settings-x" aria-label={s.close} onClick={() => setShowSettings(false)}>
+                <Icon name="close" size={20} />
+              </button>
+            </div>
             <label htmlFor="vlang">
               {s.language}
               <select id="vlang" value={lang} onChange={(e) => onLang(e.target.value)}>
