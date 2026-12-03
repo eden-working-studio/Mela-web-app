@@ -309,7 +309,7 @@ those with 404, so the phone keeps everything queued and nothing is lost. To con
 
 | Person | Owns | Files in `backend/app/` | First thing to show working |
 |--------|------|-------------------------|-----------------------------|
-| **Eden** (lead) | Skeleton, shared code, **Check-in** (3.4), SMS (4.1), connecting the live site (6.1) | `main.py`, `db.py`, `sms.py`, `timer.py`, `routers/trips.py` | A check-in not ended in time → SMS printed (console), then a real SMS (gateway) |
+| **Eden** | **Check-in** (3.4) | `routers/trips.py`, `timer.py` | A check-in not ended in time → SMS printed (console), then a real SMS (gateway) |
 | **Dagi** | **AI guide** (`POST /api/guide/ask`) and **Help** places near her (`GET /api/help/nearby`) | `routers/guide.py`, `routers/help.py` | Help → "Show places near me" comes from our server |
 | **Edi** | **Navigation**: place search, walking routes, safety data (3.7) | `routers/navigate.py` | Navigate works with no outside server called from the phone |
 | **Tsio** | **Documents and reports** (3.2, 3.3), **EWLA and police dashboards** (3.6) | `routers/reports.py`, `routers/staff.py` | Report → app shows **"Sent"** with a case code; EWLA staff see it, police don't |
