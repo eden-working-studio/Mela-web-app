@@ -11,7 +11,7 @@ const BOX = 0.05; // about 5.5 km each way
 // Searched one after another: the public server allows about one request a second.
 const LOOKUPS = ['hospital', 'health center', 'clinic', 'police'];
 const KINDS = { hospital: 'hospital', clinic: 'health', doctors: 'health', centre: 'health', midwife: 'midwife', police: 'police' };
-const NOT_FOR_HER = /dental|dentist|aesthetic|beauty|cosmetic|veterinar|animal|optic|\beye\b|laborator|diagnostic|imaging|pharmac|physiotherap|\bspa\b/i;
+const NOT_FOR_HER = /dental|dentist|aesthetic|beauty|cosmetic|veterinar|animal|optic|\beye\b|laborator|diagnos|imaging|vaccin|pharmac|physiotherap|\bspa\b/i;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const phoneOf = (t) => {

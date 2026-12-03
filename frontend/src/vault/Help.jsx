@@ -9,7 +9,7 @@ import Icon from '../ui/Icon.jsx';
 // Where to get help: one list of real places, nearest first.
 const FILTERS = [
   { id: 'all', label: 'filterAll' },
-  { id: 'health', label: 'filterHealth', lead: 'needHurtLead' },
+  { id: 'health', label: 'filterHealth' }, // the 72-hour card above already says where to go first
   { id: 'police', label: 'filterPolice', lead: 'needDangerLead' },
   { id: 'legal', label: 'filterLegal', lead: 'needLawLead' },
 ];
@@ -87,7 +87,7 @@ export default function Help({ s, lang, cryptoKey }) {
       <div className="near-text">
         <strong className="near-name">{name(p.name)}</strong>
         <span className="near-kind">{s[KIND[p.kind]]}</span>
-        {where(p) && <span className="near-where"><Icon name="pin" size={14} /> {where(p)}</span>}
+        {where(p) && <span className={p.kind === 'legal' ? 'near-where long' : 'near-where'}><Icon name="pin" size={14} /> {where(p)}</span>}
         {p.kind === 'legal' && <span className="near-kind">{s.ewlaBranches}</span>}
         {p.phone
           ? <a className="near-phone" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{pretty(p.phone)}</a>
@@ -115,7 +115,7 @@ export default function Help({ s, lang, cryptoKey }) {
         </span>
       </a>
 
-      <section className="call-card glass">
+      <section className="help-sec call-sec">
         <h2>{s.callAndSpeak}</h2>
         <p className="hint call-sub">{s.callAndSpeakSub}</p>
         <div className="call-grid">
@@ -140,7 +140,7 @@ export default function Help({ s, lang, cryptoKey }) {
         </div>
       </section>
 
-      <section className="near glass" aria-labelledby="near-title">
+      <section className="help-sec near" aria-labelledby="near-title">
         <h2 id="near-title">{s.whereToGo}</h2>
 
         {/* The 72-hour window comes first (FR-3.15), fully open: this is what she most needs to read. */}
@@ -172,7 +172,7 @@ export default function Help({ s, lang, cryptoKey }) {
             </button>
           ))}
         </div>
-        {lead && <p className="near-lead">{s[lead].replace('{police}', POLICE)}</p>}
+        {lead && <p className="hint near-lead">{s[lead].replace('{police}', POLICE)}</p>}
 
         {status === 'idle' && filter !== 'legal' && (
           <button type="button" className="primary with-icon near-find" onClick={find}>
@@ -203,7 +203,18 @@ export default function Help({ s, lang, cryptoKey }) {
             );
           })
         ) : (
-          rows.length > 0 && <ul className="near-list">{rows.slice(0, shown).map(row)}</ul>
+          rows.length > 0 && (
+            <div className="near-group">
+              {/* Opened from "See all": a clear way back to the short nearby view. */}
+              <div className="near-group-head">
+                <h3>{s[GROUPS.find((g) => g.id === filter).title]} <span className="count-pill">{list.length}</span></h3>
+                <button type="button" className="close-list" onClick={() => { setFilter('all'); setShown(PAGE); }}>
+                  <Icon name="close" size={16} /> {s.close}
+                </button>
+              </div>
+              <ul className="near-list">{rows.slice(0, shown).map(row)}</ul>
+            </div>
+          )
         )}
         {filter !== 'all' && ready && list.length > shown && (
           <button type="button" className="ghost near-more" onClick={() => setShown(shown + PAGE)}>{s.showMore}</button>
