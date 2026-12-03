@@ -1249,21 +1249,22 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .dot.on { background: var(--ink); border-color: var(--ink); transform: scale(1.05); }
 .pin-box:focus-within .dot.next { border-color: var(--ember); animation: dot-blink 1s ease-in-out infinite; }
 @keyframes dot-blink { 50% { border-color: rgba(184, 92, 8, 0.25); } }
-.pin-ok { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-size: 14px; font-weight: 700; pointer-events: none; }
+.pin-ok { margin: 0 0 0 4px; display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-size: 14px; font-weight: 700; pointer-events: none; }
 
-/* Emergency PIN: folded away until she wants it */
-.gate-more { border-radius: 18px; background: rgba(255, 255, 255, 0.55); border: 1px solid var(--glass-line); }
-.gate-more summary {
-  display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px;
-  font-weight: 700; cursor: pointer; list-style: none;
+/* Emergency PIN: always visible, clearly its own thing */
+.duress-box {
+  display: grid; gap: 12px; padding: 16px; border-radius: 20px;
+  background: linear-gradient(150deg, rgba(255, 236, 214, 0.95), rgba(255, 248, 240, 0.9));
+  border: 1.5px solid rgba(242, 157, 56, 0.55);
 }
-.gate-more summary::-webkit-details-marker { display: none; }
-.gate-more summary > .icon:first-child { color: var(--ember); }
-.gate-more summary > span { flex: 1; }
-.gate-more summary > .icon:last-child { color: var(--stone); transition: transform 0.2s; }
-.gate-more[open] summary > .icon:last-child { transform: rotate(90deg); }
-.gate-more-body { display: grid; gap: 12px; padding: 0 16px 16px; }
-.gate-more-body .hint { margin: 0; font-size: 14.5px; }
+.duress-head { display: flex; align-items: center; gap: 12px; }
+.duress-head h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+.duress-ico {
+  display: grid; place-items: center; flex: none; width: 40px; height: 44px;
+  border-radius: 20px 20px 12px 12px; background: var(--flame); color: var(--ink);
+}
+.duress-what { margin: 0; font-size: 15px; line-height: 1.5; }
+.gate .duress-box .duress-err { margin: 0; text-align: left; font-size: 15px; }
 
 /* Location: a switch, not a checkbox */
 .switch-row {

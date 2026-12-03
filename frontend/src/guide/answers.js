@@ -131,7 +131,7 @@ export const TOPICS = [
     q: 'What is the emergency PIN?',
     k: /emergency pin|duress|force|second pin|fake pin/i,
     a: [
-      'The emergency PIN is a second PIN you can set in Settings.',
+      'The emergency PIN is a second PIN you choose when you first set up Mela.',
       '• If someone forces you to open Mela, type it instead of your PIN.',
       '• Mela opens an empty page and silently sends an alert.',
     ],

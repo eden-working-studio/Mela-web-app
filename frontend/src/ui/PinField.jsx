@@ -24,8 +24,8 @@ export default function PinField({ id, label, value, onChange, ok = '', hideLabe
             <span key={i} className={i < value.length ? 'dot on' : i === value.length ? 'dot next' : i < 4 ? 'dot' : 'dot extra'} />
           ))}
         </span>
-        {ok && <span className="pin-ok" role="status"><Icon name="check" size={16} /> {ok}</span>}
       </div>
+      {ok && <span className="pin-ok" role="status"><Icon name="check" size={16} /> {ok}</span>}
     </div>
   );
 }

@@ -7,14 +7,14 @@ import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
 import RecoveryCode from '../ui/RecoveryCode.jsx';
 
-// First-time setup (FR-1.4): language, PIN, optional emergency (duress) PIN, location consent.
+// First-time setup (FR-1.4): language, PIN, emergency (duress) PIN, location consent.
+// The emergency PIN is required: it is her way out if someone forces her to open Mela.
 // Then step 2: the recovery code, shown once.
 export default function Setup({ lang, onLang, onDone, onCancel }) {
   const s = t(lang);
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [duress, setDuress] = useState('');
-  const [moreOpen, setMoreOpen] = useState(false);
   const [useLocation, setUseLocation] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,19 +22,19 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
 
   const typed = (set) => (v) => { set(v); setError(''); };
   const same = pin2.length >= 4 && pin === pin2;
+  const duressClash = duress.length >= 4 && duress === pin;
+  const duressOk = validPin(duress) && validPin(pin) && !duressClash;
 
   async function submit(e) {
     e.preventDefault();
     askMotionPermission(); // must run inside the tap, before any await (iPhone rule)
     if (!validPin(pin)) return setError(s.pinRule);
     if (pin !== pin2) return setError(s.pinMismatch);
-    if (duress && (!validPin(duress) || duress === pin)) {
-      setMoreOpen(true); // show her which PIN is the problem
-      return setError(duress === pin ? s.duressSame : s.pinRule);
-    }
+    if (!validPin(duress)) return setError(s.duressNeeded);
+    if (duress === pin) return setError(s.duressSame);
     setBusy(true);
     try {
-      const res = await setupPins(pin, duress || null);
+      const res = await setupPins(pin, duress);
       await setMeta('useLocation', useLocation);
       setDone(res);
     } catch (err) {
@@ -99,22 +99,21 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
         <PinField id="pin" label={s.pin} value={pin} onChange={typed(setPin)} />
         <PinField id="pin2" label={s.pinAgain} value={pin2} onChange={typed(setPin2)} ok={same ? s.pinMatch : ''} />
 
+        {/* Emergency PIN: always shown, right under the PIN, with what it is for. */}
+        <section className="duress-box" aria-labelledby="duress-title">
+          <div className="duress-head">
+            <span className="duress-ico"><Icon name="warning" size={22} /></span>
+            <h2 id="duress-title">{s.duressPin}</h2>
+          </div>
+          <p className="duress-what">{s.duressHelp}</p>
+          <PinField id="duress" label={s.duressPin} hideLabel value={duress} onChange={typed(setDuress)} ok={duressOk ? s.duressOk : ''} />
+          {duressClash && <p className="error duress-err" role="alert">{s.duressSame}</p>}
+        </section>
+
         <div className="pin-tip" role="note">
           <Icon name="lock" size={20} />
           <p>{s.pinRemember}</p>
         </div>
-
-        <details className="gate-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-          <summary>
-            <Icon name="warning" size={20} />
-            <span>{s.duressPin}</span>
-            <Icon name="chevron" size={18} />
-          </summary>
-          <div className="gate-more-body">
-            <p className="hint">{s.duressHelp}</p>
-            <PinField id="duress" label={s.duressPin} hideLabel value={duress} onChange={typed(setDuress)} />
-          </div>
-        </details>
 
         <label className="switch-row">
           <span><Icon name="pin" size={20} /> {s.locationConsent}</span>
