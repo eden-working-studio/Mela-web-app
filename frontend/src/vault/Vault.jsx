@@ -116,7 +116,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           <span className="brand"><Logo size={30} /><span className="wordmark">Mela</span></span>
           <div className="bar-actions">
             <button type="button" className="ask-btn" onClick={() => setGuide(true)}>
-              <Icon name="spark" size={18} /> {s.guideBtn}
+              <Icon name="chat" size={18} /> {s.guideBtn}
             </button>
             <button type="button" className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
               <Icon name="gear" size={22} />

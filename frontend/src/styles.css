@@ -1463,3 +1463,7 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
   }
   .tab.on { background: #fff; box-shadow: var(--glass-ring); }
 }
+/* Home: clear space between the SOS button (and its red halo) and the 731 box */
+.sos-card .code-note, .sos-card .code-note.soon { margin-top: 28px; }
+/* Ask: a plain button like the others (no glowing gradient) */
+.ask-btn { background: var(--glass-strong); border: 1px solid rgba(28, 27, 26, 0.3); box-shadow: none; }
