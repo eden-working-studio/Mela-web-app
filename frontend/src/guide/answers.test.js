@@ -13,6 +13,8 @@ test('common questions find the right answer', () => {
   assert.deepEqual(answer('who receives my report?'), topic('Who gets my report?'));
   assert.deepEqual(answer('what is 731'), topic('What is 731?'));
   assert.deepEqual(answer('delete a photo'), topic('How do I delete a file?'));
+  assert.deepEqual(answer('someone is coming, how do i hide it fast'), topic('How do I close Mela quickly?'));
+  assert.deepEqual(answer('how to exit'), topic('How do I close Mela quickly?'));
 });
 
 test('starter questions answer themselves', () => {

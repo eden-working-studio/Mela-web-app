@@ -19,8 +19,21 @@ export const URGENT = {
 
 export const TOPICS = [
   {
+    q: 'How do I close Mela quickly?',
+    k: /close|exit|leave|quit|quick|fast|hide|someone (is )?coming|see(s|ing)? my (phone|screen)|panic/i,
+    w: 2,
+    a: [
+      'If someone comes, you can hide Mela in one second. Any of these goes straight back to the calculator and locks Mela:',
+      '• Tap ✕ at the top right.',
+      '• Press the Back button.',
+      '• Shake the phone.',
+      '• Turn the screen off.',
+      'Nothing is lost: everything you saved stays locked with your PIN.',
+    ],
+  },
+  {
     q: 'How do I open Mela?',
-    k: /open|enter|calculator|hidden|hide|find (the )?app|get in|start/i,
+    k: /open|enter|calculator|find (the )?app|get in|start/i,
     a: [
       'Mela looks like a calculator.',
       '• Hold + for 1 second, or tap + three times quickly.',
@@ -145,7 +158,7 @@ export const TOPICS = [
   },
 ];
 
-export const STARTERS = [0, 1, 3, 5, 7, 4].map((i) => TOPICS[i].q);
+export const STARTERS = [0, 1, 2, 4, 6, 8, 5].map((i) => TOPICS[i].q);
 
 const FALLBACK = [
   "I'm a guide for using Mela. I can explain how to open it, save evidence, SOS, 731, reports to EWLA, Check-in, Navigate and where to get help.",
