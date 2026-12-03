@@ -187,7 +187,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 |---|---------|----------|
 | J1 | Open **Help** | 731 at the top; call buttons for 7711, EWLA, police 991 and her contacts |
 | J2 | Read the 72-hour card | Fully open and readable; says go to a health centre within 72 hours (medicine, evidence) |
-| J3 | **Show places near me**, allow location | Real hospitals, health centres and police stations, nearest first, with km, area and sub-city (e.g. Bole, Kirkos), and a call button when a phone is listed |
+| J3 | Open **Help** (allow location if asked). No tap needed | Real hospitals, health centres and police stations, nearest first, with km, area and sub-city (e.g. Bole, Kirkos), and a call button when a phone is listed |
 | J4 | Location off or no internet | Sample list with "(sample)" in the names, a note, and **Try again** |
 | J5 | Filters: All / Health / Police / Legal | List changes; Legal shows EWLA with its address |
 | J6 | **See all** in a group, then **Close** | Full list, then back to the short list at the same place |
