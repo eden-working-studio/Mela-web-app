@@ -8,6 +8,14 @@ and **already calls the endpoints below**. Build them exactly as written, and th
   (see `frontend/vite.config.js`), so there is no CORS setup.
 - All times are **ISO 8601 in UTC** (`2026-12-05T09:30:00Z`). All bodies are **JSON**.
 
+### Start here (back-end team)
+
+1. Read the main [README](../README.md) and run the app once (`cd frontend && npm install && npm run dev`).
+2. Read §2 (rules for every endpoint) and the part of §3 you own (§7 says who owns what).
+3. The `backend/` folder is still empty. Person 1 creates the skeleton from §6 and pushes it first.
+4. Test with [TESTING.md Part 3](TESTING.md#part-3-back-end-tests-server-team) and §8 below.
+5. When it runs online, connect the live site (§6.1).
+
 ---
 
 ## 1. What the server must do
@@ -31,6 +39,7 @@ and **already calls the endpoints below**. Build them exactly as written, and th
    if you already have it, return 200 again and change nothing. **Never return an error for a duplicate**,
    or the phone keeps retrying forever.
 3. Any non-2xx answer means "try again later" to the phone. Only use 4xx/5xx for real problems.
+   And the opposite: **any 2xx means "done"**, and the phone deletes its copy. Never answer 2xx before the data is saved.
 4. `deviceId` is a random ID made on the phone. It is **not** her name or phone number. Do not ask for her name.
 5. `location` is either `null` or `{ "lat": 9.0108, "lng": 38.7613, "accuracy": 20 }` (accuracy in metres).
 6. Store as little as possible, and never log message bodies (they contain what happened to her).
@@ -269,6 +278,31 @@ backend/
 Run: `cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000`
 then, in another terminal, `cd frontend && npm run dev`.
 
+Open http://localhost:8000/docs for FastAPI's test page, where you can try every endpoint by hand.
+
+### 6.1 Connect the live site (Netlify)
+
+The live app (https://mela-inoveter.netlify.app/) calls `/api/...` on its own address. Today Netlify answers
+those with 404, so the phone keeps everything queued and nothing is lost. To connect the server:
+
+1. Put the server online with **HTTPS** (for example Render, Railway, Fly.io or a small VPS).
+   SQLite on free hosts is often **wiped on every restart**: use a persistent disk, or PostgreSQL.
+2. In `netlify.toml` (repo root), turn on the proxy block that is already there (remove the `#`):
+
+   ```toml
+   [[redirects]]
+     from = "/api/*"
+     to = "https://YOUR-SERVER.example.com/api/:splat"
+     status = 200
+     force = true
+   ```
+
+   It must stay **above** the `/*` rule. Netlify then forwards every `/api` call to the server, so the browser
+   only ever talks to Netlify: no CORS setup, and the server address is not in the app.
+3. Push to `main`. Check: open the live app, send a test report → *My reports* shows **"Sent"**.
+4. Set the real settings (`SMS_MODE=gateway`, `POLICE_ALERT_PHONE`, `SECRET_KEY`) in the host's dashboard,
+   never in git.
+
 ---
 
 ## 7. Who does what (5 people)
@@ -287,6 +321,8 @@ router file, so you rarely touch the same file. Use one branch per person and sm
 ---
 
 ## 8. How to test each part (with the app open)
+
+Automated tests: [TESTING.md Part 3](TESTING.md#part-3-back-end-tests-server-team). Then, by hand:
 
 1. **Reports:** Home → Report to EWLA → Send. The report in *My reports* changes from "Saved on this phone" to **"Sent"**.
 2. **Check-in:** start one with 30 minutes, then use `POST /api/trips/{id}/extend` with `{"minutes": -29}` from

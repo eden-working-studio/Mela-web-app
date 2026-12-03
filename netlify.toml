@@ -7,6 +7,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Back end: when the server is online, remove the # below and put its address
+# (see docs/BACKEND.md §6.1). Keep this block ABOVE the "/*" rule.
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR-SERVER.example.com/api/:splat"
+#   status = 200
+#   force = true
+
 # Any page opens the app (it has no other pages).
 [[redirects]]
   from = "/*"
