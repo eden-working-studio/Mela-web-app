@@ -1319,19 +1319,6 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
   background: var(--glow); color: var(--ember); font-size: 12.5px; font-weight: 700; vertical-align: 1px;
 }
 
-/* Phones: the tab bar sits ON the bottom edge (no gap) and is nearly solid, so page text never
-   shows under or through it, next to the phone's own navigation bar or Chrome's bottom bar.
-   The safe-area padding keeps the buttons above the gesture bar. */
-@media (max-width: 899px) {
-  .tabs {
-    left: 0; right: 0; bottom: 0; margin: 0 auto;
-    padding: 4px 6px calc(2px + env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0; border-bottom: 0;
-    background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: 0 -10px 30px -18px rgba(120, 60, 0, 0.35);
-  }
-}
-
 /* Phones: a slimmer tab bar (about 56 px instead of 72), still 44 px+ touch targets. */
 @media (max-width: 899px) {
   .tab { min-height: 48px; padding-top: 3px; gap: 1px; border-radius: 16px; line-height: 1.1; }
@@ -1396,10 +1383,6 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
 .capture-panel, .tile, .person, .pick, .near-list, .call-tile, .place-results button, .rec-set { background: #fff; }
 .in72, .tile-del { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
-@media (min-width: 900px) {
-  .tabs { background: #fff; border-right: 1px solid var(--glass-edge); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .tab.on { background: var(--glow); }
-}
 /* Reduced motion: the SOS ring still fills while she holds, because it is progress, not decoration */
 @media (prefers-reduced-motion: reduce) {
   .sos-hold.holding .sos-ring { animation: sos-fill var(--hold) linear forwards !important; }
@@ -1456,14 +1439,5 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
   background: rgba(255, 255, 255, 0.9) !important; border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
   backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
 }
-@media (min-width: 900px) {
-  .tabs {
-    background: rgba(255, 255, 255, 0.6); border-right: 1px solid var(--glass-edge); box-shadow: var(--glass-ring);
-    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  }
-  .tab.on { background: #fff; box-shadow: var(--glass-ring); }
-}
 /* Home: clear space between the SOS button (and its red halo) and the 731 box */
 .sos-card .code-note, .sos-card .code-note.soon { margin-top: 28px; }
-/* Ask: a plain button like the others (no glowing gradient) */
-.ask-btn { background: var(--glass-strong); border: 1px solid rgba(28, 27, 26, 0.3); box-shadow: none; }
