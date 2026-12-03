@@ -1441,3 +1441,19 @@ fieldset > button:not(.primary), .chip:not(.on), .filter:not(.on), .dur:not(.on)
 }
 /* Home: clear space between the SOS button (and its red halo) and the 731 box */
 .sos-card .code-note, .sos-card .code-note.soon { margin-top: 28px; }
+
+/* ==========================================================================
+   More glass. Pop-ups and cards show the warm colours behind them, frosted.
+   Strong blur keeps the text readable: what is behind turns into soft colour,
+   never into shapes or letters. Fields she types into stay white with a border.
+   ========================================================================== */
+:root { --glass: rgba(255, 255, 255, 0.56); }
+.sheet-backdrop { background: rgba(70, 40, 10, 0.22); backdrop-filter: blur(6px) saturate(1.2); -webkit-backdrop-filter: blur(6px) saturate(1.2); }
+.sheet, .relock .sheet {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(255, 241, 224, 0.62));
+  backdrop-filter: blur(32px) saturate(1.8); -webkit-backdrop-filter: blur(32px) saturate(1.8);
+}
+/* Boxes inside a pop-up: a lighter frosted layer with an outline */
+.sheet .card, .sheet .note, .sheet .to-ewla, .sheet .rec-code {
+  background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(150, 90, 30, 0.2);
+}
