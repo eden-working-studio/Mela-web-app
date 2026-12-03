@@ -80,7 +80,7 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
 - **The real timer runs on the server**, so the alert still goes out if her phone is switched
   off or taken. If she doesn't check in with her PIN in time, the server alerts her contacts.
 - Typing the emergency PIN to "check in" looks normal but alerts at once.
-- While the trip runs, the app sends her location about every 2 minutes.
+- While the trip runs, the app sends her location when the trip opens and then every 2 minutes while Mela stays open (it locks quickly, so the server mostly gets the start and the last location she sent).
 - If the server hasn't confirmed the trip (no internet), the screen says clearly that she is
   **not protected yet**.
 
