@@ -1321,9 +1321,18 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 @media (max-width: 899px) {
   .tabs {
     left: 0; right: 0; bottom: 0; margin: 0 auto;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    border-radius: 24px 24px 0 0; border-bottom: 0;
+    padding: 4px 6px calc(2px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0; border-bottom: 0;
     background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none;
     box-shadow: 0 -10px 30px -18px rgba(120, 60, 0, 0.35);
   }
 }
+
+/* Phones: a slimmer tab bar (about 56 px instead of 72), still 44 px+ touch targets. */
+@media (max-width: 899px) {
+  .tab { min-height: 48px; padding-top: 3px; gap: 1px; border-radius: 16px; line-height: 1.1; }
+  .tab .icon { width: 46px; height: 26px; padding: 2px 12px; }
+  .panel { padding-bottom: 96px; }
+}
+/* On the dark 731 card in Help, the chip keeps its own readable colours. */
+.silent-line .row-text .soon-chip { color: #9a4a00; background: #ffe7c7; font-size: 12.5px; }

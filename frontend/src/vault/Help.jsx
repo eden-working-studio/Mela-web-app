@@ -87,11 +87,12 @@ export default function Help({ s, lang, cryptoKey }) {
     });
   };
 
-  // If she already allowed location, show what is near her straight away.
+  // Opening Help shows what is near her straight away, no extra tap. Only when location is
+  // blocked do we wait: then the list explains it and the button lets her try again.
   useEffect(() => {
-    navigator.permissions?.query({ name: 'geolocation' })
-      .then((p) => { if (p.state === 'granted') find(); })
-      .catch(() => {});
+    const perm = navigator.permissions?.query({ name: 'geolocation' });
+    if (!perm) find();
+    else perm.then((p) => { if (p.state !== 'denied') find(); }).catch(() => find());
     return () => stop.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
