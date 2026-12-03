@@ -10,6 +10,14 @@ export default function Guide({ s, lang, onClose }) {
   const [chat, setChat] = useState([{ from: 'mela', lines: [s.guideHello] }]);
   const [text, setText] = useState('');
   const end = useRef(null);
+  const box = useRef(null);
+
+  // Move focus into the guide when it opens, and back to what opened it when it closes.
+  useEffect(() => {
+    const opener = document.activeElement;
+    box.current?.focus();
+    return () => opener?.focus?.();
+  }, []);
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [chat]);
   useEffect(() => {
@@ -27,7 +35,7 @@ export default function Guide({ s, lang, onClose }) {
   // Rendered at the page root so it can cover the whole window (a side panel on PCs).
   return createPortal(
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet glass guide">
+      <div className="sheet glass guide" ref={box} tabIndex={-1}>
         <header className="guide-head">
           <span className="guide-face"><Logo size={26} /></span>
           <span className="row-text">

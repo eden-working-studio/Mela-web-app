@@ -874,14 +874,19 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .near-kind { font-size: 13.5px; color: var(--stone); }
 .near-where { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .near-where .icon { color: var(--ember); flex: none; }
-.near-phone { align-self: flex-start; margin-top: 2px; font-size: 14.5px; font-weight: 700; color: var(--ember); text-decoration: none; font-variant-numeric: tabular-nums; }
+.near-phone { margin-top: 2px; font-size: 14.5px; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
 .no-phone { margin-top: 2px; font-style: italic; font-size: 13.5px; color: var(--stone); }
 .near-call {
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none;
   background: linear-gradient(160deg, #f7b25e, var(--flame)); color: var(--ink);
   box-shadow: 0 8px 16px -8px rgba(184, 92, 8, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
-.near-call:focus-visible, .near-phone:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.near-group-head h3:focus { outline: none; }
+.near-group { scroll-margin-top: 16px; }
+.near .filters { scroll-margin-top: 12px; }
+.near-retry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 2px 12px; }
+.near-retry .near-status { margin: 0; flex: 1 1 220px; }
+.near-call:focus-visible, .link-btn:focus-visible, .close-list:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
 .near-more { width: 100%; margin-top: 10px; }
 .near-source { margin: 14px 4px 0; font-size: 13px; }
 @media (min-width: 900px) {
@@ -1122,6 +1127,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 }
 .ask-btn .icon { color: var(--ember); }
 .guide { width: min(520px, calc(100vw - 24px)); max-width: none; min-width: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 88vh; padding: 16px 16px 12px; text-align: left; }
+.guide:focus { outline: none; }
 .guide-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-line); }
 .guide-face { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(160deg, #fff3e2, #ffdcae); }
 .guide-head .row-text { flex: 1; }

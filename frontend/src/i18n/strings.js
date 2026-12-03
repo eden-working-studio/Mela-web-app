@@ -355,6 +355,7 @@ const en = {
   seeAll: "See all {n}",
   in72Medicine: "Medicine taken within 72 hours can prevent HIV (PEP) and pregnancy (emergency contraception).",
   in72Evidence: "To keep evidence, put the clothes in a paper bag and, if you can, do not wash.",
+  tryAgain: "Try again",
 };
 
 const am = {
@@ -711,6 +712,7 @@ const am = {
   seeAll: "ሁሉንም ({n}) ይመልከቱ",
   in72Medicine: "በ72 ሰዓት ውስጥ የተወሰደ መድኃኒት ኤችአይቪን (PEP) እና እርግዝናን (የድንገተኛ ጊዜ የወሊድ መከላከያ) መከላከል ይችላል።",
   in72Evidence: "ማስረጃ እንዲጠበቅ ልብሶቹን በወረቀት ቦርሳ ያስቀምጡ፤ ከተቻለም አይታጠቡ።",
+  tryAgain: "እንደገና ይሞክሩ",
 };
 
 const om = {
@@ -1067,6 +1069,7 @@ const om = {
   seeAll: "Hunda ({n}) ilaali",
   in72Medicine: "Qorichi sa'aatii 72 keessatti fudhatame HIV (PEP) fi ulfa (qoricha ulfa ittisu kan yeroo balaa) ittisuu danda'a.",
   in72Evidence: "Ragaan akka eegamuuf uffata korojoo waraqaa keessa kaa'aa; yoo dandeessan hin dhiqatinaa.",
+  tryAgain: "Irra deebi'aa yaalaa",
 };
 
 const ti = {
@@ -1423,6 +1426,7 @@ const ti = {
   seeAll: "ኩሉ ({n}) ርኣዩ",
   in72Medicine: "ኣብ ውሽጢ 72 ሰዓት ዝተወስደ ፈውሲ ንHIV (PEP) ከምኡ እውን ንጥንሲ (ናይ ህጹጽ መከላኸሊ ጥንሲ) ክከላኸል ይኽእል።",
   in72Evidence: "መርትዖ ምእንቲ ክዕቀብ ክዳውንቲ ኣብ ናይ ወረቐት ቦርሳ ኣቐምጡ፤ እንተተኻእለ ኣይትሕጸቡ።",
+  tryAgain: "ደጊምኩም ፈትኑ",
 };
 
 export const LANGS = { en, am, om, ti };

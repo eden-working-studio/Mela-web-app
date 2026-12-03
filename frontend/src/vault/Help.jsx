@@ -32,6 +32,9 @@ export default function Help({ s, lang, cryptoKey }) {
   const [places, setPlaces] = useState([]);
   const [shown, setShown] = useState(PAGE);
   const stop = useRef(null);
+  const filtersRef = useRef(null);
+  const listHead = useRef(null);
+  const backTo = useRef(null); // the group she opened with "See all"
 
   useEffect(() => {
     if (cryptoKey) getContacts(cryptoKey).then(setContacts);
@@ -65,6 +68,25 @@ export default function Help({ s, lang, cryptoKey }) {
     }
   };
 
+  // Change the list without losing her place: "See all" moves to the top of the full list,
+  // "Close" goes back to the group she came from.
+  const show = (id, { focus = false, back = false } = {}) => {
+    const from = filter;
+    setFilter(id);
+    setShown(PAGE);
+    if (focus) backTo.current = id;
+    requestAnimationFrame(() => {
+      if (focus) {
+        filtersRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        listHead.current?.focus({ preventScroll: true });
+      } else if (back) {
+        const g = document.getElementById(`near-${backTo.current || from}`);
+        g?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        g?.querySelector('h3')?.focus({ preventScroll: true });
+      }
+    });
+  };
+
   // If she already allowed location, show what is near her straight away.
   useEffect(() => {
     navigator.permissions?.query({ name: 'geolocation' })
@@ -90,13 +112,13 @@ export default function Help({ s, lang, cryptoKey }) {
         {where(p) && <span className={p.kind === 'legal' ? 'near-where long' : 'near-where'}><Icon name="pin" size={14} /> {where(p)}</span>}
         {p.kind === 'legal' && <span className="near-kind">{s.ewlaBranches}</span>}
         {p.phone
-          ? <a className="near-phone" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{pretty(p.phone)}</a>
+          ? <span className="near-phone">{pretty(p.phone)}</span>
           : <span className="no-phone">{s.noPhone}</span>}
       </div>
       <div className="near-side">
         {p.away != null && <span className="km">{distance(p.away)}</span>}
         {p.phone && (
-          <a className="near-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`${s.callBtn}: ${name(p.name)}`}>
+          <a className="near-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`${s.callBtn}: ${name(p.name)}, ${pretty(p.phone)}`}>
             <Icon name="phone" size={20} />
           </a>
         )}
@@ -158,15 +180,14 @@ export default function Help({ s, lang, cryptoKey }) {
           </ul>
         </div>
 
-        <div className="filters" role="radiogroup" aria-label={s.whereToGo}>
+        <div className="filters" role="group" aria-label={s.whereToGo} ref={filtersRef}>
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
-              role="radio"
-              aria-checked={filter === f.id}
+              aria-pressed={filter === f.id}
               className={filter === f.id ? 'filter on' : 'filter'}
-              onClick={() => { setFilter(f.id); setShown(PAGE); }}
+              onClick={() => show(f.id)}
             >
               {s[f.label]}
             </button>
@@ -180,7 +201,12 @@ export default function Help({ s, lang, cryptoKey }) {
           </button>
         )}
         {status === 'loading' && <p className="near-status" role="status"><span className="spin" aria-hidden="true" /> {s.findingNear}</p>}
-        {note && <p className="near-status warn" role="status">{note}</p>}
+        {note && (
+          <div className="near-retry">
+            <p className="near-status warn" role="status">{note}</p>
+            <button type="button" className="with-icon" onClick={find}><Icon name="pin" size={18} /> {s.tryAgain}</button>
+          </div>
+        )}
         {status === 'ok' && places.length === 0 && filter !== 'legal' && <p className="near-status">{s.nearNone}</p>}
 
         {filter === 'all' ? (
@@ -189,11 +215,11 @@ export default function Help({ s, lang, cryptoKey }) {
             const inGroup = rows.filter((p) => GROUP[p.kind] === g.id);
             if (!inGroup.length) return null;
             return (
-              <div key={g.id} className="near-group">
+              <div key={g.id} id={`near-${g.id}`} className="near-group">
                 <div className="near-group-head">
-                  <h3>{s[g.title]}</h3>
+                  <h3 tabIndex={-1}>{s[g.title]}</h3>
                   {inGroup.length > ALL_EACH && (
-                    <button type="button" className="link-btn" onClick={() => { setFilter(g.id); setShown(PAGE); }}>
+                    <button type="button" className="link-btn" onClick={() => show(g.id, { focus: true })}>
                       {s.seeAll.replace('{n}', inGroup.length)}
                     </button>
                   )}
@@ -207,8 +233,8 @@ export default function Help({ s, lang, cryptoKey }) {
             <div className="near-group">
               {/* Opened from "See all": a clear way back to the short nearby view. */}
               <div className="near-group-head">
-                <h3>{s[GROUPS.find((g) => g.id === filter).title]} <span className="count-pill">{list.length}</span></h3>
-                <button type="button" className="close-list" onClick={() => { setFilter('all'); setShown(PAGE); }}>
+                <h3 ref={listHead} tabIndex={-1}>{s[GROUPS.find((g) => g.id === filter).title]} <span className="count-pill">{list.length}</span></h3>
+                <button type="button" className="close-list" onClick={() => show('all', { back: true })}>
                   <Icon name="close" size={16} /> {s.close}
                 </button>
               </div>
