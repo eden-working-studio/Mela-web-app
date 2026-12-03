@@ -83,3 +83,12 @@ export function pressBackspace(s) {
 }
 
 export const pressClear = () => initialCalc;
+
+// PIN mode keeps what she types as a STRING, not a number, so a PIN like 0123 keeps its 0.
+// 16 digits fit a recovery code (typed on the calculator for "Forgot PIN").
+export const PIN_MAX = 16;
+export function typePin(pin, k) {
+  if (k === '⌫') return pin.slice(0, -1);
+  if (/^[0-9]$/.test(k) && pin.length < PIN_MAX) return pin + k;
+  return pin;
+}

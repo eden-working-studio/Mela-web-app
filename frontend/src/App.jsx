@@ -1,28 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Calculator from './calculator/Calculator.jsx';
-import Setup from './vault/Setup.jsx';
-import Recover from './vault/Recover.jsx';
-import Vault from './vault/Vault.jsx';
-import { isSetUp, checkPin } from './lib/pin.js';
+import { isSetUp, checkPin, checkRecoveryCode } from './lib/pin.js';
 import { getMeta, setMeta } from './lib/db.js';
-import { getLocation } from './lib/location.js';
 import { hiddenAllowed } from './lib/privacy.js';
-import { send, startOutbox } from './lib/outbox.js';
+import { startOutbox } from './lib/outbox.js';
+import { sendDuressAlert } from './lib/alerts.js';
 import { shakeDetector } from './lib/motion.js';
+
+// The private screens load only after a PIN opens them: the first download is just the
+// calculator (fast on 2G), and it contains no Mela text.
+const Setup = lazy(() => import('./vault/Setup.jsx'));
+const Recover = lazy(() => import('./vault/Recover.jsx'));
+const Vault = lazy(() => import('./vault/Vault.jsx'));
 
 const AUTO_LOCK_MS = 60_000;
 
 // Explains in the browser console (F12) why the hidden entry did not open. Development only.
 const devLog = (msg) => import.meta.env.DEV && console.info(`[Mela dev] ${msg}`);
-
-async function deviceId() {
-  let id = await getMeta('deviceId');
-  if (!id) {
-    id = crypto.randomUUID();
-    await setMeta('deviceId', id);
-  }
-  return id;
-}
 
 export default function App() {
   // screen: 'calc' | 'setup' | 'recover' | 'vault' | 'decoy'
@@ -30,9 +24,15 @@ export default function App() {
   const [key, setKey] = useState(null); // AES key, held only in memory while unlocked
   const [lang, setLang] = useState('en');
   const [firstRun, setFirstRun] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState(''); // typed on the calculator for "Forgot PIN"
   const idleTimer = useRef(null);
-  const keepAwake = useRef(false); // true while navigating: no idle lock (she walks without touching)
-  const setKeepAwake = useCallback((v) => { keepAwake.current = v; }, []);
+  // No idle lock while any of these is on: navigating (she walks without touching), recording,
+  // or a recovery code on screen (she is writing it down).
+  const keepAwake = useRef(new Set());
+  const setKeepAwake = useCallback((who, on) => {
+    if (on) keepAwake.current.add(who);
+    else keepAwake.current.delete(who);
+  }, []);
 
   useEffect(() => {
     startOutbox();
@@ -44,6 +44,8 @@ export default function App() {
     setKey(null);
     setScreen('calc');
     setFirstRun(false);
+    setRecoveryCode('');
+    keepAwake.current.clear();
     window.history.replaceState(null, '', '/');
   }, []);
 
@@ -58,7 +60,7 @@ export default function App() {
     if (screen === 'calc') return undefined;
     const reset = () => {
       clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(() => (keepAwake.current ? reset() : lock()), AUTO_LOCK_MS);
+      idleTimer.current = setTimeout(() => (keepAwake.current.size ? reset() : lock()), AUTO_LOCK_MS);
     };
     // Every fast way out → calculator: screen off / app switch, Back, Esc, shaking the phone.
     const onHide = () => document.visibilityState === 'hidden' && !hiddenAllowed() && lock();
@@ -86,8 +88,8 @@ export default function App() {
     try {
       return await openWithPin(pin);
     } catch (err) {
-      // Never show an error on the calculator (that would reveal the app). Log for developers.
-      console.error('Secret entry failed:', err);
+      // Never show an error on the calculator (that would reveal the app). Developers only.
+      devLog(`Hidden entry failed: ${err}`);
       return false;
     }
   }
@@ -97,8 +99,14 @@ export default function App() {
       openPrivate('setup');
       return true;
     }
-    if (!pin) {
-      // Hold +, then = with nothing typed: "Forgot your PIN?" (needs the recovery code).
+    if (pin.length === 16) {
+      // Forgot PIN: hold +, type the 16-digit recovery code, press =. Only the right code opens
+      // the new-PIN page, so the calculator never shows that Mela exists to someone without it.
+      if (!(await checkRecoveryCode(pin))) {
+        devLog('Not the recovery code (counts as a wrong PIN).');
+        return false;
+      }
+      setRecoveryCode(pin);
       openPrivate('recover');
       return true;
     }
@@ -112,9 +120,7 @@ export default function App() {
     }
     if (res.mode === 'duress') {
       openPrivate('decoy');
-      // Silent alert (FR-1.4). Queued if offline, sent when the connection returns.
-      const location = await getLocation(3000);
-      send('/api/alerts', { source: 'duress_pin', deviceId: await deviceId(), location, at: new Date().toISOString() });
+      sendDuressAlert('duress_pin'); // silent alert (FR-1.4), queued if offline
       return true;
     }
     return false; // wrong PIN or locked out: the calculator just shows the number
@@ -125,12 +131,15 @@ export default function App() {
     await setMeta('lang', l);
   };
 
+  let page = null;
   if (screen === 'setup') {
-    return (
+    page = (
       <Setup
         lang={lang}
         onLang={changeLang}
+        onKeepAwake={(on) => setKeepAwake('setup', on)}
         onDone={(k) => {
+          setKeepAwake('setup', false);
           setKey(k);
           setFirstRun(true);
           setScreen('vault');
@@ -138,21 +147,21 @@ export default function App() {
         onCancel={lock}
       />
     );
-  }
-  if (screen === 'recover') {
-    return (
+  } else if (screen === 'recover') {
+    page = (
       <Recover
         lang={lang}
+        code={recoveryCode}
         onDone={(k) => {
+          setRecoveryCode('');
           setKey(k);
           setScreen('vault');
         }}
         onCancel={lock}
       />
     );
-  }
-  if (screen === 'vault' || screen === 'decoy') {
-    return (
+  } else if (screen === 'vault' || screen === 'decoy') {
+    page = (
       <Vault
         cryptoKey={screen === 'vault' ? key : null}
         decoy={screen === 'decoy'}
@@ -164,5 +173,6 @@ export default function App() {
       />
     );
   }
-  return <Calculator onSecret={onSecret} />;
+  if (!page) return <Calculator onSecret={onSecret} />;
+  return <Suspense fallback={<div className="shell" />}>{page}</Suspense>;
 }

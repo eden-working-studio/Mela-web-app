@@ -12,7 +12,7 @@ export const URGENT = {
   a: [
     'If you are in danger now:',
     '• Hold the red SOS button on Home for 3 seconds. Mela goes back to the calculator, records sound for 3 minutes and sends it to the police and EWLA.',
-    "• Can't open the app? Call 731 from any phone. No one answers; it records and sends the same way.",
+    "• Coming soon: 731, a number to call from any phone when you can't open the app. Not working yet.",
     '• You can also call the police on 991, or the GBV line 7711 (free).',
   ],
 };
@@ -75,9 +75,9 @@ export const TOPICS = [
     q: 'What is 731?',
     k: /731|short code|can'?t speak|cannot speak|silent|call code/i,
     a: [
-      "731 is for when you can't open the app or can't speak.",
-      '• Call 731 from any phone. No one answers and you do not need to talk.',
-      '• Like SOS, it records sound for 3 minutes and sends it to the police and EWLA.',
+      "731 is coming soon. It does not work yet. When it does, it is for when you can't open the app or can't speak.",
+      '• You will call 731 from any phone. No one answers and you do not need to talk.',
+      '• Like SOS, it will record sound for 3 minutes and send it to the police and EWLA.',
     ],
   },
   {
@@ -141,8 +141,8 @@ export const TOPICS = [
     k: /forgot|forget|lost.*pin|reset|change.*pin|recovery|pin/i,
     a: [
       'Use your 16-digit recovery code (you saw it when you first set up Mela):',
-      '• On the calculator, hold + (or tap it 3 times), then press = without typing anything.',
-      '• Type the recovery code and choose a new PIN. All your files stay.',
+      '• On the calculator, hold + (or tap it 3 times), type the 16-digit code, then press =.',
+      '• Choose a new PIN. All your files stay.',
       'No code? Try the PINs you might have used. After 5 wrong tries, wait 5 minutes.',
       'Without the PIN or the code, no one can open the files on this phone, not even Mela. Reports you already sent are safe with EWLA (+251 11 550 8394).',
       'Lost your code but still know your PIN? Open Settings and make a new recovery code.',

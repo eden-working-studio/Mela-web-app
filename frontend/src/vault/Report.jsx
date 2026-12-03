@@ -9,7 +9,8 @@ import { EWLA_PHONE, pretty } from '../lib/numbers.js';
 const EMPTY = { receivers: ['ewla'], description: '', itemIds: [] };
 const NO_CONTACT = { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' };
 const METHODS = ['call', 'sms', 'visit'];
-const today = () => new Date().toISOString().slice(0, 10);
+// Her local date (not UTC), so the earliest visit day is right after midnight in Addis Ababa.
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 
 // Report tab (FR-3): what EWLA is, the report itself, and her earlier reports.
 export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
@@ -85,6 +86,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
       {asking && (
         <PinSheet
           s={s}
+          decoy={decoy}
           title={asking.withdraw ? s.withdrawPinTitle : s.filesLocked}
           text={asking.withdraw ? s.withdrawConfirm : s.filesLockedText}
           okLabel={asking.withdraw ? s.withdraw : s.openFiles}
@@ -113,6 +115,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState(null); // { id, sent, to } after sending
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false); // one report per tap, even on slow 2G
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -120,16 +123,24 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
 
   async function submit(e) {
     e.preventDefault();
+    if (sending) return undefined;
     setError('');
     let id = null;
     let sent = false;
     if (!decoy) {
-      const attached = items.filter((it) => form.itemIds.includes(it.id));
-      const created = await createReport(cryptoKey, { ...form, items: attached, contact: NO_CONTACT });
-      const updated = await flushReports(cryptoKey);
-      onReports?.(updated);
-      id = created.id;
-      sent = updated.find((r) => r.id === id)?.status === 'sent';
+      setSending(true);
+      try {
+        const attached = items.filter((it) => form.itemIds.includes(it.id));
+        const created = await createReport(cryptoKey, { ...form, items: attached, contact: NO_CONTACT });
+        id = created.id;
+        const updated = await flushReports(cryptoKey);
+        onReports?.(updated);
+        sent = updated.find((r) => r.id === id)?.status === 'sent';
+      } catch {
+        setSending(false);
+        if (!id) return setError(s.saveFailed); // not even saved: say so, keep what she wrote
+      }
+      setSending(false);
     }
     setDone({ id, sent, to: form.receivers.map(receiverName).join(', ') });
     setForm(EMPTY);
@@ -193,7 +204,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const sendBtn = (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary wide-btn with-icon"><Icon name="send" size={20} /> {s.sendToEwla}</button>
+      <button type="submit" className="primary wide-btn with-icon" disabled={sending}><Icon name="send" size={20} /> {s.sendToEwla}</button>
     </>
   );
 

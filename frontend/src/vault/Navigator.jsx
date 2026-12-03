@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { cumulative, pointAt, progress } from '../route/navigate.js';
 import Icon from '../ui/Icon.jsx';
+import { dialogFocus } from '../ui/dialogFocus.js';
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -67,7 +68,7 @@ export default function Navigator({ s, route, to, onEnd }) {
   const lost = !demo && (p ? p.offRoute : gpsGaveUp);
 
   return (
-    <div className="nav" role="dialog" aria-modal="true" aria-label={s.navigate}>
+    <div className="nav" role="dialog" ref={dialogFocus} aria-modal="true" aria-label={s.navigate}>
       <NavMap route={route} pos={lost ? null : pos} along={p?.along ?? 0} cum={cum} />
 
       <section className="nav-top glass" aria-live="polite">

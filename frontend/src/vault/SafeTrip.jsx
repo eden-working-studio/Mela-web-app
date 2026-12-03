@@ -12,7 +12,7 @@ const cleanPhone = (p) => p.replace(/\s/g, '');
 
 // Check-in tab (FR-8): before a ride or a meeting, set a time. If she does not check in
 // with her PIN in time, the SERVER alerts her contacts and the police with her last location.
-export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
+export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
   const [trip, setTrip] = useState(null);
   const [contacts, setContacts] = useState([]);
 
@@ -32,7 +32,7 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
       const now = Date.now();
       return setTrip({ ...details, startedAt: new Date(now).toISOString(), deadlineAt: new Date(now + details.minutes * 60_000).toISOString(), serverOk: true });
     }
-    setTrip(await startTrip(cryptoKey, details));
+    setTrip(await startTrip(cryptoKey, details, lang));
   }
 
   async function finish(mode) {
@@ -47,7 +47,7 @@ export default function SafeTrip({ s, cryptoKey, decoy, flash }) {
         s={s}
         trip={trip}
         onExtend={async () => setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30))}
-        onSync={async () => !decoy && setTrip({ ...(await syncTrip(cryptoKey, trip)) })}
+        onSync={async () => { if (!decoy) { const now = await syncTrip(cryptoKey, trip); setTrip(now ? { ...now } : null); } }}
         onFinish={finish}
       />
     );
@@ -327,7 +327,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
         <form className="form" onSubmit={confirmPin}>
           <label htmlFor="endpin">
             {s.enterPinToEnd}
-            <input id="endpin" className="pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
+            <input id="endpin" className="pin-input" type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  initialCalc, pressDigit, pressOp, pressEquals, pressPercent, pressSign, pressBackspace, pressClear, expression,
+  initialCalc, pressDigit, pressOp, pressEquals, pressPercent, pressSign, pressBackspace, pressClear, expression, typePin,
 } from './calc.js';
 
 const LONG_PRESS_MS = 1000; // hold + for 1 second
@@ -31,8 +31,9 @@ const LABELS = { C: 'clear', '⌫': 'delete', '%': 'percent', '÷': 'divide', '�
 
 // A real, working calculator. Secret entry (SRS FR-1.2, FR-1.5, FR-1.7):
 // hold + (button or keyboard key) for 1 s, OR tap + three times quickly → gray line shows "No." →
-// type PIN (shown as a plain number, not a sum) → press = → onSecret(pin).
-// A wrong PIN just leaves the number on screen, like any typed number.
+// type PIN (kept as text, so 0123 keeps its 0) → press = → onSecret(pin).
+// Forgot PIN: the same, but type the 16-digit recovery code instead of the PIN.
+// A wrong PIN clears the screen to 0, like pressing C, so the digits never stay visible.
 export default function Calculator({ onSecret }) {
   const [calc, setCalc] = useState(initialCalc);
   const secret = useRef(false); // in PIN mode? (ref, read by event handlers)
@@ -42,8 +43,10 @@ export default function Calculator({ onSecret }) {
   const [holding, setHolding] = useState(false); // + stays golden while the finger is down
 
   // PIN mode feedback: display clears to 0, gray line shows "No.", tiny key-click vibration.
+  const pin = useRef(''); // digits typed in PIN mode (text, not a number)
   const setSecret = (on) => {
     secret.current = on;
+    pin.current = '';
     setPinMode(on);
   };
   const enterSecret = () => {
@@ -88,14 +91,15 @@ export default function Calculator({ onSecret }) {
 
   async function press(k) {
     if (secret.current) {
-      if (/[0-9]/.test(k)) return setCalc((s) => pressDigit(s, k));
-      if (k === '⌫') return setCalc((s) => pressBackspace(s)); // fix a typo in the PIN
+      if (/[0-9]/.test(k) || k === '⌫') { // ⌫ fixes a typo
+        pin.current = typePin(pin.current, k);
+        return setCalc({ ...initialCalc, display: pin.current || '0', fresh: !pin.current });
+      }
+      const typed = pin.current;
       setSecret(false);
       if (k === '=') {
-        const pin = calc.fresh ? '' : calc.display;
-        const handled = await onSecret(pin);
-        if (handled) return setCalc(initialCalc);
-        return setCalc((s) => ({ ...s, fresh: true })); // wrong PIN: the number just stays, like any typed number
+        await onSecret(typed);
+        return setCalc(initialCalc); // opened, or wrong: either way the digits disappear
       }
       if (k === 'C') return setCalc(initialCalc);
       // any other key: silently leave PIN mode and behave normally
@@ -116,8 +120,8 @@ export default function Calculator({ onSecret }) {
   //   whether to show a menu). That does NOT mean the finger was lifted, so we ignore it.
   // - The timer is stopped only when the finger is really lifted (pointerup / touchend),
   //   or when a mouse leaves the key.
-  // - Screen readers' "double-tap and hold" sends the same touch events, so it also takes 2 s.
-  // Keyboard support (laptops). Holding the + key for 2 s works like holding the + button:
+  // - Screen readers' "double-tap and hold" sends the same touch events, so it also takes 1 s.
+  // Keyboard support (laptops). Holding the + key for 1 s works like holding the + button:
   // the first keydown starts the timer, key-repeat is ignored, a short press adds normally.
   const pressRef = useRef(press);
   pressRef.current = press;
@@ -168,7 +172,7 @@ export default function Calculator({ onSecret }) {
     <main className="calc" aria-label="Calculator">
       <div className="calc-screen">
         <p className="calc-expr" aria-live="polite">{pinMode ? PIN_PROMPT : expression(calc) || ' '}</p>
-        <output className="calc-display" aria-live="polite">{calc.display}</output>
+        <output className="calc-display" aria-live={pinMode ? 'off' : 'polite'}>{calc.display}</output>
       </div>
       <div className="calc-keys">
         {KEYS.flat().map((k) => (

@@ -1,10 +1,13 @@
 // Check-in (FR-8). The real timer runs on the SERVER, so the alert still goes out
 // if her phone is switched off or taken. The phone only starts, updates and cancels it.
+// Waiting trips are retried while the Check-in screen is open, when she unlocks Mela,
+// and when the internet comes back (see Vault.jsx).
 import { getSecure, setSecure } from './secure.js';
 import { postJson } from './api.js';
-import { getMeta } from './db.js';
+import { deviceId } from './device.js';
 import { getLocation } from './location.js';
 import { send } from './outbox.js'; // queued: retried until the server gets it
+import { sendDuressAlert } from './alerts.js';
 
 export const getContacts = (key) => getSecure(key, 'contacts', []);
 export const saveContacts = (key, list) => setSecure(key, 'contacts', list);
@@ -13,11 +16,13 @@ const saveTrip = (key, trip) => setSecure(key, 'trip', trip);
 
 // Create the trip locally, then register it with the server.
 // trip.serverOk = false means: NOT protected yet (no internet) → the screen says so clearly.
-export async function startTrip(key, details) {
+// lang: the language of the SMS her contacts get (the screen shows her the same text).
+export async function startTrip(key, details, lang = 'en') {
   const now = Date.now();
   const trip = {
     id: crypto.randomUUID(),
     ...details, // { mode, plate, colour, vehicleType, place, person, note, contacts, minutes }
+    lang,
     startedAt: new Date(now).toISOString(),
     deadlineAt: new Date(now + details.minutes * 60_000).toISOString(),
     location: await getLocation(4000),
@@ -27,35 +32,59 @@ export async function startTrip(key, details) {
   return syncTrip(key, trip);
 }
 
-// (Re)send the trip to the server until it is accepted.
+// (Re)send the trip to the server until it is accepted. Returns the current trip (a copy),
+// or null if she ended it meanwhile.
+let syncing = null;
 export async function syncTrip(key, trip) {
   if (!trip || trip.serverOk) return trip;
-  try {
-    await postJson('/api/trips', { ...trip, deviceId: await getMeta('deviceId') });
-    trip.serverOk = true;
-    await saveTrip(key, trip);
-  } catch {
-    /* still offline: the screen shows "not protected yet" and retries */
-  }
-  return trip;
+  if (syncing) return syncing; // one request at a time
+  syncing = (async () => {
+    try {
+      const { serverOk, ...body } = trip;
+      await postJson('/api/trips', { ...body, deviceId: await deviceId() });
+    } catch {
+      return trip; // still offline: the screen shows "not protected yet" and retries
+    }
+    // Saved on the server. Re-read: she may have extended or ended it while we waited.
+    const now = await getTrip(key);
+    if (!now || now.id !== trip.id) {
+      // Ended before the server knew: cancel it there too, so nobody gets a false alarm.
+      send(`/api/trips/${trip.id}/cancel`, { duress: false, at: new Date().toISOString() });
+      return null;
+    }
+    const ok = { ...now, serverOk: true };
+    if (ok.deadlineAt !== trip.deadlineAt) send(`/api/trips/${trip.id}/extend`, { deadlineAt: ok.deadlineAt });
+    await saveTrip(key, ok);
+    return ok;
+  })().finally(() => { syncing = null; });
+  return syncing;
 }
 
+// +minutes. Sends the NEW END TIME (not "+30"), so a message sent twice can't add time twice.
+// Not on the server yet? Then only the phone's copy changes; syncTrip sends it with the trip.
 export async function extendTrip(key, trip, minutes) {
-  trip.deadlineAt = new Date(new Date(trip.deadlineAt).getTime() + minutes * 60_000).toISOString();
-  await saveTrip(key, trip);
-  send(`/api/trips/${trip.id}/extend`, { minutes });
-  return { ...trip };
+  const next = { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + minutes * 60_000).toISOString() };
+  await saveTrip(key, next);
+  if (next.serverOk) send(`/api/trips/${trip.id}/extend`, { deadlineAt: next.deadlineAt, minutes });
+  return next;
 }
 
 // Sent about every 2 minutes while the app is open (FR-4.5). The server keeps the last one.
 export async function pingLocation(trip) {
+  if (!trip.serverOk) return;
   const location = await getLocation(5000);
   if (location) postJson(`/api/trips/${trip.id}/location`, { location }).catch(() => {});
 }
 
 // duress = true: entered the emergency PIN. Looks like a normal cancel, but the server alerts at once.
 export async function endTrip(key, trip, { duress = false } = {}) {
-  // Queued, so a cancel typed offline still reaches the server. Offline for long? She can also cancel by USSD/SMS (FR-4.10).
-  send(`/api/trips/${trip.id}/cancel`, { duress, location: await getLocation(3000), at: new Date().toISOString() });
   await saveTrip(key, null);
+  if (trip.serverOk) {
+    // Queued, so a cancel typed offline still reaches the server. Offline for long? She can also cancel by USSD/SMS (FR-4.10).
+    send(`/api/trips/${trip.id}/cancel`, { duress, location: await getLocation(3000), at: new Date().toISOString() });
+  } else if (duress) {
+    // The server never had this trip, so there is nothing to cancel: send the silent alert directly.
+    sendDuressAlert('duress_pin');
+  }
+  // Not on the server and not duress: nothing to tell it (a sync still in flight cancels it itself).
 }

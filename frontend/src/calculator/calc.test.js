@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  initialCalc, pressDigit, pressOp, pressEquals, pressPercent, pressSign, pressBackspace, expression,
+  initialCalc, pressDigit, pressOp, pressEquals, pressPercent, pressSign, pressBackspace, expression, typePin, PIN_MAX,
 } from './calc.js';
 
 const type = (keys, s = initialCalc) => {
@@ -42,3 +42,13 @@ test('shows "7 +" after pressing plus', () => assert.equal(exprAfter(['7', '+'])
 test('shows "7 + 7" while typing', () => assert.equal(exprAfter(['7', '+', '7']), '7 + 7'));
 test('shows "7 + 7 =" after equals', () => assert.equal(exprAfter(['7', '+', '7', '=']), '7 + 7 ='));
 test('clears the finished sum when a new number starts', () => assert.equal(exprAfter(['7', '+', '7', '=', '3']), ''));
+
+// PIN mode (the secret entry): typed as text, so a leading 0 is kept.
+const pinAfter = (keys) => keys.reduce(typePin, '');
+test('PIN mode keeps a leading 0', () => assert.equal(pinAfter(['0', '1', '2', '3']), '0123'));
+test('PIN mode: ⌫ removes the last digit', () => assert.equal(pinAfter(['0', '0', '7', '⌫']), '00'));
+test('PIN mode takes a 16-digit recovery code, no more', () => {
+  const pin = pinAfter(Array(20).fill('9'));
+  assert.equal(pin.length, PIN_MAX);
+  assert.equal(PIN_MAX, 16);
+});

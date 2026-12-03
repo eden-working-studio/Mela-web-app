@@ -11,7 +11,7 @@
 import { makeItem, keep } from './evidence.js';
 import { createReport, flushReports } from './reports.js';
 import { getLocation } from './location.js';
-import { getMeta } from './db.js';
+import { deviceId } from './device.js';
 import { send } from './outbox.js';
 
 export const SOS_MS = 3 * 60_000;
@@ -36,18 +36,21 @@ export function onSosChange(fn) {
   return () => listeners.delete(fn);
 }
 
-export async function startSos(key, { decoy = false } = {}) {
+// description: the report's title in her language ("SOS: automatic recording").
+export async function startSos(key, { decoy = false, description = 'SOS: automatic recording' } = {}) {
   if (state) return; // already running
+  state = { endsAt: Date.now() + SOS_MS, stop: () => {} }; // taken at once, so a double trigger records only once
   sendIt = true;
   const sosId = crypto.randomUUID();
   const location = await getLocation(3000);
   // 1. Silent alert straight away: help is on the way even before the recording ends.
-  send('/api/alerts', { id: sosId, source: 'sos', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
+  send('/api/alerts', { id: sosId, source: 'sos', deviceId: await deviceId(), location, at: new Date().toISOString() });
 
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
+    state = null;
     return; // no microphone permission: the alert above was still sent
   }
   const mimeType = MIMES.find((m) => window.MediaRecorder?.isTypeSupported?.(m));
@@ -62,18 +65,23 @@ export async function startSos(key, { decoy = false } = {}) {
     if (!sendIt) send('/api/alerts/cancel', { id: sosId, at: new Date().toISOString() }); // "false alarm"
     if (decoy || !key) return; // emergency-PIN mode keeps nothing on the phone; the alert went out
     // 4. Save encrypted; then (unless she chose "Don't send") send to police + EWLA.
-    const item = await makeItem({ type: 'audio', blob: new Blob(chunks, { type: rec.mimeType || mimeType }) });
-    await keep(key, item);
-    savedListeners.forEach((fn) => fn({ sent: sendIt }));
-    if (!sendIt) { key = null; return; } // kept in her files only
-    await createReport(key, {
-      receivers: ['police', 'ewla'],
-      description: 'SOS: automatic recording',
-      items: [item],
-      contact: { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' },
-    });
-    await flushReports(key); // sent now if online; otherwise the next time she opens Mela
-    key = null; // forget the key
+    try {
+      const item = await makeItem({ type: 'audio', blob: new Blob(chunks, { type: rec.mimeType || mimeType }) });
+      await keep(key, item);
+      savedListeners.forEach((fn) => fn({ sent: sendIt }));
+      if (!sendIt) return; // kept in her files only
+      await createReport(key, {
+        receivers: ['police', 'ewla'],
+        description,
+        items: [item],
+        contact: { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' },
+      });
+      await flushReports(key); // sent now if online; otherwise the next time she opens Mela
+    } catch {
+      /* the alert already went out; nothing more we can do without storage */
+    } finally {
+      key = null; // forget the key, whatever happened
+    }
   };
 
   // Dev only: shorten the recording for testing (window.__melaSosMs = 5000).

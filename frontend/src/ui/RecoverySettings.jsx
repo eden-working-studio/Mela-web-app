@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { hasRecoveryCode, makeRecoveryCode } from '../lib/pin.js';
+import { fakeRecoveryCode, hasRecoveryCode, makeRecoveryCode } from '../lib/pin.js';
 import PinSheet from './PinSheet.jsx';
 import RecoveryCode from './RecoveryCode.jsx';
 import Icon from './Icon.jsx';
+import { dialogFocus } from './dialogFocus.js';
 
-// Settings: make a new recovery code (needs her PIN). The old code stops working.
-export default function RecoverySettings({ s, onBusy }) {
+// Settings: make a new recovery code (needs her PIN). The new code replaces the old one only when
+// she taps "I wrote it down", so a lock or PIN check in between never leaves her without a code.
+// Emergency-PIN (decoy) mode shows a code that looks real but is never stored.
+export default function RecoverySettings({ s, decoy = false, onBusy }) {
   const [has, setHas] = useState(true);
   const [asking, setAsking] = useState(false);
-  const [code, setCode] = useState(null);
+  const [code, setCode] = useState(null); // { code, save }
 
   useEffect(() => { hasRecoveryCode().then(setHas); }, []);
   useEffect(() => { onBusy?.(asking || Boolean(code)); }, [asking, code, onBusy]);
@@ -27,24 +30,29 @@ export default function RecoverySettings({ s, onBusy }) {
       {asking && (
         <PinSheet
           s={s}
+          decoy={decoy}
           title={s.recPinTitle}
           text={s.recText}
           okLabel={s.recMake}
           onCancel={() => setAsking(false)}
           onOk={async (pin) => {
-            const c = await makeRecoveryCode(pin);
+            const c = decoy ? { code: fakeRecoveryCode(), save: async () => {} } : await makeRecoveryCode(pin);
             setAsking(false);
-            if (c) { setCode(c); setHas(true); }
+            if (c) setCode(c);
           }}
         />
       )}
       {code && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="rec-new-title">
+        <div className="sheet-backdrop" role="dialog" ref={dialogFocus} aria-modal="true" aria-labelledby="rec-new-title">
           <div className="sheet glass rec-sheet">
             <h2 id="rec-new-title">{s.recTitle}</h2>
             <p className="hint">{s.recText}</p>
-            <RecoveryCode s={s} code={code} />
-            <button type="button" className="primary wide-btn" onClick={() => setCode(null)}>{s.recDone}</button>
+            <RecoveryCode s={s} code={code.code} />
+            <button
+              type="button"
+              className="primary wide-btn"
+              onClick={async () => { await code.save(); setHas(true); setCode(null); }}
+            >{s.recDone}</button>
           </div>
         </div>
       )}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { setupPins, validPin } from '../lib/pin.js';
 import { setMeta } from '../lib/db.js';
+import { deviceId } from '../lib/device.js';
 import { askMotionPermission } from '../lib/motion.js';
 import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
@@ -10,7 +11,7 @@ import RecoveryCode from '../ui/RecoveryCode.jsx';
 // First-time setup (FR-1.4): language, PIN, emergency (duress) PIN, location consent.
 // The emergency PIN is required: it is her way out if someone forces her to open Mela.
 // Then step 2: the recovery code, shown once.
-export default function Setup({ lang, onLang, onDone, onCancel }) {
+export default function Setup({ lang, onLang, onKeepAwake, onDone, onCancel }) {
   const s = t(lang);
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
@@ -36,10 +37,11 @@ export default function Setup({ lang, onLang, onDone, onCancel }) {
     try {
       const res = await setupPins(pin, duress);
       await setMeta('useLocation', useLocation);
+      await deviceId(); // made now, so every alert and report carries it
+      onKeepAwake?.(true); // no idle lock while she writes the recovery code down
       setDone(res);
-    } catch (err) {
-      console.error(err);
-      setError('Setup failed. Open the app with https:// or on localhost.');
+    } catch {
+      setError(s.setupFailed);
       setBusy(false);
     }
   }

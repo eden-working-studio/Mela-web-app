@@ -30,7 +30,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 |------|-------|
 | Front end (React web app) | **Done.** Works offline, installable, 4 languages |
 | Back end (FastAPI server) | **Skeleton ready, parts being built.** Start with [backend/README.md](backend/README.md); plan in [docs/BACKEND.md](docs/BACKEND.md). Until a part is built, reports stay "Saved on this phone" and Check-in says it can't reach Mela's server |
-| 731 silent line | Needs a phone line (demo SIM) and later an Ethio telecom short code |
+| 731 silent line | Shown as "Coming soon" (not dialled) until it exists: needs a phone line (demo SIM) and later an Ethio telecom short code. Turn it on with `SHORT_CODE_LIVE` in `frontend/src/lib/numbers.js` |
 | Partner dashboards (EWLA, police) | To build, with the back end |
 | Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
 
@@ -41,7 +41,8 @@ New to the team? Read this file, run the app, then go through **one** section of
 **Hidden in a calculator**
 - It is a real, working calculator. The installed app is called "Calculator" and has a calculator icon.
 - To open Mela: hold **+** for 1 second (or tap **+** three times quickly), type the PIN, press **=**.
-- First time: hold **+**, then press **=** to set up. Forgot the PIN: hold **+**, then press **=** with nothing typed.
+- First time: hold **+**, then press **=** to set up. Forgot the PIN: hold **+**, type the 16-digit recovery code, press **=**.
+  (Only the right code opens the new-PIN page, so the calculator never shows that Mela exists.)
 
 **Locked and private**
 - Everything is encrypted on the phone with her PIN (AES-GCM, Web Crypto). Nothing is readable without it.
@@ -55,12 +56,12 @@ New to the team? Read this file, run the app, then go through **one** section of
 
 | Tab / button | What she can do |
 |--------------|-----------------|
-| **Home** | Save evidence (photo, video, voice, note, or from the gallery). Each file gets the time, place and a SHA-256 seal. **SOS**: hold 3 s → back to the calculator, records 3 minutes of sound, sends it with her location to police and EWLA |
+| **Home** | Save evidence (photo, video, voice, note, or from the gallery). Each file gets the time, place and a SHA-256 seal. **SOS**: hold 3 s → back to the calculator, sends a silent alert with her location to police and EWLA, records 3 minutes of sound and sends a report (the recording stays on the phone until file upload is built) |
 | **My files** (on Home) | See, open and delete saved evidence (PIN needed) |
-| **Report** | Send chosen files and a description to **EWLA** (free legal aid). Optional: how and when EWLA may contact her safely. *My reports* shows each one: "Saved on this phone" or "Sent" |
+| **Report** | Send a description and the details of chosen files to **EWLA** (free legal aid); the files themselves go once file upload is built. Optional: how and when EWLA may contact her safely. *My reports* shows each one: "Saved on this phone" or "Sent" |
 | **Check-in** | Tell Mela where she is going (a taxi/ride, or a place/person) and for how long. If she doesn't check in on time, her contacts and the police get an SMS with her last place |
 | **Navigate** | Compare walking routes and see which is safer at that time, and why. Turn-by-turn directions (demo area; safety data is invented) |
-| **Help** | **731** (call without speaking), GBV line 7711, EWLA, police 991, her contacts. "Where to get help": real nearby hospitals, health centres and police stations with distance and phone, and what to do in the first 72 hours |
+| **Help** | **731** (call without speaking, coming soon), GBV line 7711, EWLA, police 991, her contacts. "Where to get help": real nearby hospitals, health centres and police stations with distance and phone, and what to do in the first 72 hours |
 | **Ask (guide)** | A small on-phone guide that answers "how do I…?" questions. Prototype; a teammate owns it |
 | **Settings** | Language (English, አማርኛ, Afaan Oromoo, ትግርኛ), location on/off, new recovery code |
 
@@ -154,9 +155,13 @@ netlify.toml           How Netlify builds and serves the live app
 - The app calls the server at **`/api/...`** (same address as the app). In development, Vite forwards
   `/api` to **http://localhost:8000** (`frontend/vite.config.js`). On Netlify, add the proxy in
   `netlify.toml` once the server is online (see [docs/BACKEND.md §6.1](docs/BACKEND.md#61-connect-the-live-site-netlify)).
-- Every message goes through an **offline queue** (`frontend/src/lib/outbox.js`): if the server doesn't
-  answer with 2xx, the phone keeps it and tries again every 30 seconds. So the server must accept the
-  same request twice.
+- Nothing is lost when the server doesn't answer 2xx; the phone keeps it and tries again. So the server
+  must accept the same request twice.
+  - Alerts, trip changes and cancels go through the **offline queue** (`frontend/src/lib/outbox.js`):
+    retried every 30 seconds and when the internet returns, alerts first; one failing message never
+    blocks the others.
+  - Reports and a new Check-in are stored **encrypted**, so they can only be sent while Mela is open:
+    on unlock, when the internet returns, and from their tab.
 - The app already calls: `POST /api/alerts`, `/api/alerts/cancel`, `/api/reports`,
   `/api/reports/{id}/contact`, `/api/trips`, `/api/trips/{id}/extend|location|cancel`.
   Exact bodies and answers: [docs/BACKEND.md §3](docs/BACKEND.md#3-endpoints-the-front-end-already-calls).

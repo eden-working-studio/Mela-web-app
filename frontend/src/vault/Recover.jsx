@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { t } from '../i18n/strings.js';
-import { resetPinWithCode, validCode, validPin, formatCode } from '../lib/pin.js';
+import { resetPinWithCode, validPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
 
-// Forgot PIN (opened from the calculator: hold +, then = with nothing typed).
-// Recovery code + a new PIN → the same vault, every file kept.
-export default function Recover({ lang, onDone, onCancel }) {
+// Forgot PIN. Opened from the calculator ONLY with the right recovery code (hold +, type the
+// 16-digit code, press =), so this page never shows that Mela exists to someone without it.
+// Here she just chooses a new PIN: the same vault, every file kept.
+export default function Recover({ lang, code, onDone, onCancel }) {
   const s = t(lang);
-  const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [error, setError] = useState('');
@@ -16,7 +16,6 @@ export default function Recover({ lang, onDone, onCancel }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!validCode(code)) return setError(s.resetBadCode);
     if (!validPin(pin)) return setError(s.pinRule);
     if (pin !== pin2) return setError(s.pinMismatch);
     setBusy(true);
@@ -37,25 +36,11 @@ export default function Recover({ lang, onDone, onCancel }) {
         <p>{s.resetIntro}</p>
       </header>
       <form onSubmit={submit} className="form gate-card recover" noValidate>
-        <label htmlFor="rec-code">
-          {s.resetCode}
-          <input
-            id="rec-code"
-            className="rec-input"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="0000 0000 0000 0000"
-            value={formatCode(code)}
-            maxLength={19}
-            onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 16)); setError(''); }}
-          />
-        </label>
-        <PinField id="new-pin" label={s.newPin} value={pin} onChange={typed(setPin)} />
+        <PinField id="new-pin" label={s.newPin} value={pin} onChange={typed(setPin)} autoFocus />
         <PinField id="new-pin2" label={s.pinAgain} value={pin2} onChange={typed(setPin2)} ok={pin2.length >= 4 && pin === pin2 ? s.pinMatch : ''} />
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary with-icon gate-go" disabled={busy}><Icon name="lock" size={20} /> {s.resetBtn}</button>
       </form>
-      <p className="hint gate-foot">{s.resetNoCode}</p>
     </main></div>
   );
 }

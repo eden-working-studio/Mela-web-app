@@ -41,6 +41,7 @@ export function PhotoCapture({ s, onDone, onCancel }) {
 
   function snap() {
     const v = video.current;
+    if (!v?.videoWidth) return; // camera not ready yet: an empty photo would be worse than a second tap
     const canvas = document.createElement('canvas');
     canvas.width = v.videoWidth;
     canvas.height = v.videoHeight;
@@ -66,6 +67,8 @@ export function PhotoCapture({ s, onDone, onCancel }) {
 // Voice or video recording, with an optional black "dark screen" (team FR-2.3):
 // the screen looks switched off; double-tap anywhere stops recording.
 // Note: the phone/browser's own mic or camera indicator can NOT be hidden.
+// If Mela locks while recording (idle, screen off, quick exit), the recording is SAVED, not lost:
+// the parent's onDone still holds her key. A wake lock keeps the phone's own screen timeout away.
 export function MediaCapture({ kind, s, onDone, onCancel }) {
   const recorder = useRef(null);
   const chunks = useRef([]);
@@ -80,6 +83,8 @@ export function MediaCapture({ kind, s, onDone, onCancel }) {
     let tick;
     let limit;
     let closed = false; // screen closed before the mic/camera finished starting?
+    let wake = null;
+    navigator.wakeLock?.request('screen').then((w) => { if (closed) w.release(); else wake = w; }).catch(() => {});
     const constraints = kind === 'audio' ? { audio: true } : { audio: true, video: { facingMode: 'environment' } };
     navigator.mediaDevices
       .getUserMedia(constraints)
@@ -105,11 +110,10 @@ export function MediaCapture({ kind, s, onDone, onCancel }) {
       closed = true;
       clearInterval(tick);
       clearTimeout(limit);
-      if (recorder.current?.state === 'recording') {
-        recorder.current.onstop = null; // leaving without stopping = discard
-        recorder.current.stop();
-      }
-      stopStream(st);
+      wake?.release().catch(() => {});
+      // Leaving while recording (Mela locked): stop and SAVE what was recorded. onstop saves it.
+      if (recorder.current?.state === 'recording') recorder.current.stop();
+      else stopStream(st);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);

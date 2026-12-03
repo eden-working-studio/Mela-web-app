@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { checkPin } from '../lib/pin.js';
-import { getMeta } from '../lib/db.js';
-import { getLocation } from '../lib/location.js';
-import { send } from '../lib/outbox.js';
+import { sendDuressAlert } from '../lib/alerts.js';
 import Logo from '../ui/Logo.jsx';
+import { dialogFocus } from '../ui/dialogFocus.js';
 
 const GRACE_S = 30; // no PIN within 30 seconds → back to the calculator
 
 // The PIN check in the middle (every 3 minutes). Everything behind is blurred away.
 // Right PIN → continue. Emergency PIN → silent alert, back to the calculator.
-export default function Relock({ s, onOk, onExit }) {
+// In emergency-PIN (decoy) mode the emergency PIN is the one he was given: it must simply continue,
+// or the empty Mela would give itself away. The alert already went out when it was first typed.
+export default function Relock({ s, decoy = false, onOk, onExit }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [left, setLeft] = useState(GRACE_S);
@@ -28,22 +29,22 @@ export default function Relock({ s, onOk, onExit }) {
     setPin('');
     if (res.mode === 'vault') return onOk();
     if (res.mode === 'duress') {
-      const location = await getLocation(3000);
-      send('/api/alerts', { source: 'duress_pin_recheck', deviceId: await getMeta('deviceId'), location, at: new Date().toISOString() });
+      if (decoy) return onOk();
+      sendDuressAlert('duress_pin_recheck');
       return onExit();
     }
     setError(s.wrongPin);
   }
 
   return (
-    <div className="relock" role="dialog" aria-modal="true" aria-labelledby="relock-title">
+    <div className="relock" role="dialog" ref={dialogFocus} aria-modal="true" aria-labelledby="relock-title">
       <form className="sheet glass" onSubmit={submit}>
         <Logo size={84} className="sheet-logo" />
         <h2 id="relock-title">{s.relockTitle}</h2>
         <p className="hint">{s.relockText.replace('{n}', Math.max(0, left))}</p>
         <input
           className="pin-input"
-          type="password"
+          type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false}
           inputMode="numeric"
           autoComplete="off"
           maxLength={6}

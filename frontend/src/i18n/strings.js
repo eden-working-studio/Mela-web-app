@@ -370,7 +370,7 @@ const en = {
   recMake: "Make a new recovery code",
   recPinTitle: "Enter your PIN to make a new code",
   resetTitle: "Forgot your PIN?",
-  resetIntro: "Type your 16-digit recovery code, then choose a new PIN. All your files stay.",
+  resetIntro: "Your recovery code is right. Choose a new PIN. All your files stay.",
   resetCode: "Recovery code",
   newPin: "New PIN",
   resetBtn: "Set new PIN and open",
@@ -379,6 +379,11 @@ const en = {
   resetDuress: "Choose a PIN that is different from your emergency PIN.",
   resetNoCode: "No recovery code? Then the files on this phone can't be opened. Reports you already sent are safe with EWLA.",
   sosDone: "SOS is on its way to the police and EWLA. The recording is saved in your files.",
+  recHowTo: "To use it: on the calculator hold + (or tap it 3 times), type the 16 digits, then press =.",
+  setupFailed: "Setup did not work. Close Mela and try again.",
+  comingSoon: "Coming soon",
+  saveFailed: "Could not save. The phone may be full: free some space and try again.",
+  sosAutoDesc: "SOS: automatic recording",
   sosKept: "SOS cancelled. The recording is kept in your files and not sent.",
 };
 
@@ -751,7 +756,7 @@ const am = {
   recMake: "አዲስ የመመለሻ ኮድ ፍጠር",
   recPinTitle: "አዲስ ኮድ ለመፍጠር ሚስጥር ቁጥርዎን ያስገቡ",
   resetTitle: "ሚስጥር ቁጥርዎን ረሱት?",
-  resetIntro: "ባለ 16 አሃዝ የመመለሻ ኮድዎን ያስገቡ፣ ከዚያ አዲስ ሚስጥር ቁጥር ይምረጡ። ፋይሎችዎ በሙሉ ይቆያሉ።",
+  resetIntro: "የመመለሻ ኮድዎ ትክክል ነው። አዲስ ሚስጥር ቁጥር ይምረጡ። ፋይሎችዎ በሙሉ ይቆያሉ።",
   resetCode: "የመመለሻ ኮድ",
   newPin: "አዲስ ሚስጥር ቁጥር",
   resetBtn: "አዲስ ሚስጥር ቁጥር አስቀምጥና ክፈት",
@@ -760,6 +765,11 @@ const am = {
   resetDuress: "ከአደጋ ጊዜ ሚስጥር ቁጥርዎ የተለየ ይምረጡ።",
   resetNoCode: "የመመለሻ ኮድ የለዎትም? እንግዲያው በዚህ ስልክ ያሉ ፋይሎች ሊከፈቱ አይችሉም። አስቀድመው የላኳቸው ሪፖርቶች ከEWLA ጋር ደህና ናቸው።",
   sosDone: "SOS ወደ ፖሊስና ወደ EWLA እየተላከ ነው። ቅጂው በፋይሎችዎ ውስጥ ተቀምጧል።",
+  recHowTo: "ለመጠቀም፦ በካልኩሌተሩ ላይ + ን ይያዙ (ወይም ሦስት ጊዜ ይንኩ)፣ 16ቱን አሃዞች ያስገቡ፣ ከዚያ = ን ይጫኑ።",
+  setupFailed: "ማዋቀሩ አልሰራም። መላን ዘግተው እንደገና ይሞክሩ።",
+  comingSoon: "በቅርቡ",
+  saveFailed: "ማስቀመጥ አልተቻለም። ስልኩ ሞልቶ ሊሆን ይችላል፤ ቦታ አስለቅቀው እንደገና ይሞክሩ።",
+  sosAutoDesc: "SOS፦ ራሱ የቀዳው ድምፅ",
   sosKept: "SOS ተሰርዟል። ቅጂው በፋይሎችዎ ውስጥ ተቀምጧል፤ አልተላከም።",
 };
 
@@ -1132,7 +1142,7 @@ const om = {
   recMake: "Koodii deebisaa haaraa uumi",
   recPinTitle: "Koodii haaraa uumuuf PIN keessan galchaa",
   resetTitle: "PIN keessan irraanfattanii?",
-  resetIntro: "Koodii deebisaa lakkoofsa 16 qabu galchaa, achiis PIN haaraa filadhaa. Faayilonni keessan hundi ni turu.",
+  resetIntro: "Koodiin deebisaa keessan sirrii dha. PIN haaraa filadhaa. Faayilonni keessan hundi ni turu.",
   resetCode: "Koodii deebisaa",
   newPin: "PIN haaraa",
   resetBtn: "PIN haaraa kaa'iitii bani",
@@ -1141,6 +1151,11 @@ const om = {
   resetDuress: "PIN balaa tasaa keessan irraa adda kan ta'e filadhaa.",
   resetNoCode: "Koodii deebisaa hin qabduu? Yoos faayilonni bilbila kana irra jiran banamuu hin danda'an. Gabaasni dursitanii ergitan EWLA biratti nagaa dha.",
   sosDone: "SOS gara poolisii fi EWLA deemaa jira. Waraabbiin faayiloota keessan keessa kuufameera.",
+  recHowTo: "Itti fayyadamuuf: kalkuleetara irratti + qabadhaa (ykn si'a 3 tuqaa), lakkoofsota 16 galchaa, achiis = tuqaa.",
+  setupFailed: "Qindaa'inni hin hojjenne. Mela cufaatii irra deebi'aa yaalaa.",
+  comingSoon: "Dhiyootti",
+  saveFailed: "Kuusuun hin danda'amne. Bilbilli guutee ta'uu danda'a: iddoo qulqulleessaatii irra deebi'aa yaalaa.",
+  sosAutoDesc: "SOS: waraabbii ofumaan",
   sosKept: "SOS haqameera. Waraabbiin faayiloota keessan keessa kuufameera, hin ergamne.",
 };
 
@@ -1513,7 +1528,7 @@ const ti = {
   recMake: "ሓድሽ ናይ ምምላስ ኮድ ፍጠር",
   recPinTitle: "ሓድሽ ኮድ ንምፍጣር ሚስጥራዊ ቁጽርኹም ኣእትዉ",
   resetTitle: "ሚስጥራዊ ቁጽርኹም ረሲዕኩም?",
-  resetIntro: "ባለ 16 ኣሃዝ ናይ ምምላስ ኮድኩም ኣእትዉ፣ ድሕሪኡ ሓድሽ ሚስጥራዊ ቁጽሪ ምረጹ። ኩሎም ፋይላትኩም ይተርፉ።",
+  resetIntro: "ናይ ምምላስ ኮድኩም ቅኑዕ እዩ። ሓድሽ ሚስጥራዊ ቁጽሪ ምረጹ። ኩሎም ፋይላትኩም ይተርፉ።",
   resetCode: "ናይ ምምላስ ኮድ",
   newPin: "ሓድሽ ሚስጥራዊ ቁጽሪ",
   resetBtn: "ሓድሽ ሚስጥራዊ ቁጽሪ ኣቐምጥን ክፈትን",
@@ -1522,8 +1537,15 @@ const ti = {
   resetDuress: "ካብ ናይ ሓደጋ ሚስጥራዊ ቁጽርኹም ዝተፈልየ ምረጹ።",
   resetNoCode: "ናይ ምምላስ ኮድ የብልኩምን? እምበኣር ኣብዚ ስልኪ ዘለዉ ፋይላት ክኽፈቱ ኣይክእሉን። ዝሰደድኩምዎም ጸብጻባት ምስ EWLA ውሑሳት እዮም።",
   sosDone: "SOS ናብ ፖሊስን EWLAን ይኸይድ ኣሎ። እቲ ቅዳሕ ኣብ ፋይላትኩም ተዓቂቡ ኣሎ።",
+  recHowTo: "ንምጥቃም፦ ኣብ ካልኩሌተር + ሓዝዎ (ወይ ሰለስተ ግዜ ጠውቕዎ)፣ 16 ኣሃዛት ኣእትዉ፣ ድሕሪኡ = ጠውቑ።",
+  setupFailed: "ምድላው ኣይሰርሐን። መላ ዕጸዉ እሞ ደጊምኩም ፈትኑ።",
+  comingSoon: "ኣብ ቀረባ",
+  saveFailed: "ክዕቀብ ኣይከኣለን። ስልኪ መሊኡ ክኸውን ይኽእል፤ ቦታ ኣጽርዩ ደጊምኩም ፈትኑ።",
+  sosAutoDesc: "SOS፦ ብገዛእ ርእሱ ዝተቐድሐ",
   sosKept: "SOS ተሰሪዙ። እቲ ቅዳሕ ኣብ ፋይላትኩም ተዓቂቡ ኣሎ፣ ኣይተሰደደን።",
 };
 
 export const LANGS = { en, am, om, ti };
-export const t = (lang) => LANGS[lang] || en;
+// Missing keys fall back to English, so a forgotten translation never crashes the app.
+const FULL = Object.fromEntries(Object.entries(LANGS).map(([k, v]) => [k, { ...en, ...v }]));
+export const t = (lang) => FULL[lang] || FULL.en;

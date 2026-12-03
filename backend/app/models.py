@@ -95,11 +95,13 @@ class TripIn(Body):
     startedAt: str
     deadlineAt: str
     location: Optional[Location] = None
+    lang: Literal["en", "am", "om", "ti"] = "en"  # language of the SMS
     deviceId: Optional[str] = None
 
 
 class TripExtendIn(Body):
-    minutes: int
+    deadlineAt: str  # the NEW deadline (absolute, so receiving it twice changes nothing)
+    minutes: Optional[int] = None  # for information only
 
 
 class TripLocationIn(Body):

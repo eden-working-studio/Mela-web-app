@@ -10,7 +10,7 @@ export default function PinField({ id, label, value, onChange, ok = '', hideLabe
         <input
           id={id}
           className="pin-in"
-          type="password"
+          type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false}
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete="off"

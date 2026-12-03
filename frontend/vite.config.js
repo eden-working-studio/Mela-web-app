@@ -41,7 +41,8 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 400, maxAgeSeconds: 30 * 24 * 3600 },
+              // Short: cached map tiles show where she has been. 1 day is enough for a walk offline.
+              expiration: { maxEntries: 200, maxAgeSeconds: 24 * 3600 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

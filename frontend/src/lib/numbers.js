@@ -3,6 +3,9 @@
 export const POLICE = '991';
 export const GBV_LINE = '7711';
 export const SHORT_CODE = '731'; // TODO: the real short code that answers silently and records
+// false until the 731 line really answers: the app then shows it as "Coming soon" and does not
+// dial it, so in an emergency she never calls a number that does not work. Set to true when live.
+export const SHORT_CODE_LIVE = false;
 export const EWLA_PHONE = '+251115508394'; // EWLA Legal Aid, as listed on the hackathon page
 
 // Written the way people read and remember it.

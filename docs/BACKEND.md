@@ -141,6 +141,7 @@ will upload each attached file after the report is accepted.
   "startedAt": "2026-12-05T09:30:00Z",
   "deadlineAt": "2026-12-05T10:30:00Z",
   "location": { "lat": 9.0108, "lng": 38.7613, "accuracy": 20 },
+  "lang": "am",                        // en | am | om | ti: write the SMS in this language
   "deviceId": "b2a9…"
 }
 ```
@@ -151,7 +152,7 @@ to **every contact and to the police alert number**, and mark the trip `alerted`
 
 | Endpoint | Body | Server does |
 |----------|------|-------------|
-| `POST /api/trips/{id}/extend` | `{ "minutes": 30 }` | `deadlineAt += minutes` |
+| `POST /api/trips/{id}/extend` | `{ "deadlineAt": "2026-12-05T11:00:00Z", "minutes": 30 }` | set `deadlineAt` to the value sent (**not** `+= minutes`: the same message may arrive twice). `minutes` is only for information |
 | `POST /api/trips/{id}/location` | `{ "location": {…} }` | keep as "last known place" (sent about every 2 minutes) |
 | `POST /api/trips/{id}/cancel` | `{ "duress": false, "location": {…}, "at": "…" }` | `duress: false` → stop the timer, no SMS. **`duress: true`** (she typed the emergency PIN) → send the SMS **now** |
 
@@ -163,6 +164,12 @@ Last known place: osm.org/?mlat=9.01080&mlon=38.76130. Please call her, or the p
 ```
 
 Never put her name in it. Use the **last location** received (from `/location`), else the start location.
+Write the time in **Ethiopian local time** (`Africa/Addis_Ababa`, UTC+3): `deadlineAt` is UTC, so
+10:30 in Addis is `07:30Z`. Use the trip's `lang` for the text (English if unknown).
+
+Extend, location and cancel have no `id` in the body, so they must be safe to receive twice: extend sets
+an absolute time, location keeps the last one, a second cancel changes nothing. An extend or location for
+a trip that is already cancelled is ignored (200). A cancel for an unknown trip id answers 200 too.
 
 **The timer must survive a server restart.** Do not keep it only in memory. Keep `deadlineAt` in the
 database and run a loop every 30 seconds:
@@ -342,12 +349,14 @@ The same plan, with each person's steps, is shared with the team as a document (
 **With the app open**, by hand:
 
 1. **Reports:** Home → Report to EWLA → Send. The report in *My reports* changes from "Saved on this phone" to **"Sent"**.
-2. **Check-in:** start one with 30 minutes, then use `POST /api/trips/{id}/extend` with `{"minutes": -29}` from
-   the API docs page (`http://localhost:8000/docs`) to make it due → the SMS appears in the server console.
+2. **Check-in:** start one with 30 minutes, then use `POST /api/trips/{id}/extend` with a `deadlineAt` one minute
+   from now, from the API docs page (`http://localhost:8000/docs`) → the SMS appears in the server console.
 3. **Emergency PIN at "I'm OK":** type the emergency PIN → the SMS goes out **at once**.
 4. **SOS:** hold SOS 3 s → alert appears; after 3 minutes a report with the recording appears.
    (In `npm run dev`, set `window.__melaSosMs = 10000` in the console for a 10-second recording.)
-5. **Offline:** stop the server, send a report, start the server again → it arrives by itself within 30 seconds.
+5. **Offline:** stop the server, send a report, start the server again → it arrives by itself when Mela is
+   unlocked again or the Report tab is opened (reports are encrypted, so they only go while Mela is open).
+   Alerts arrive by themselves within 30 seconds, even with Mela closed.
 6. **Duplicates:** send the same `POST /api/reports` body twice → still one report, both answers 200.
 
 ---

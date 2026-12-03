@@ -7,6 +7,7 @@ import { allowHiddenOnce } from '../lib/privacy.js';
 import PinSheet from '../ui/PinSheet.jsx';
 import { Emergency } from '../ui/SosButton.jsx';
 import { ReportFlow } from './Report.jsx';
+import { dialogFocus } from '../ui/dialogFocus.js';
 
 // Evidence type → icon name and label key.
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
@@ -71,16 +72,20 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
   // Saved at once, no "Keep this?" question: in a hurry every extra tap is a risk.
   // She can delete it later (with her PIN).
+  // Emergency-PIN (decoy) mode: the item shows in the list like normal, but only in memory.
+  // It is never written to the phone, and it is gone when Mela closes.
   async function captured(kind, payload) {
     setCapture(null);
-    const item = kind === 'note'
-      ? await makeItem({ type: 'note', note: payload, withLocation: useLocation })
-      : await makeItem({ type: kind, blob: payload, withLocation: useLocation });
-    if (!decoy) {
-      await keep(cryptoKey, item);
+    try {
+      const item = kind === 'note'
+        ? await makeItem({ type: 'note', note: payload, withLocation: useLocation })
+        : await makeItem({ type: kind, blob: payload, withLocation: useLocation });
+      if (!decoy) await keep(cryptoKey, item);
       setItems((xs) => [item, ...xs]);
+      flash(s.saved);
+    } catch {
+      flash(s.saveFailed, 5000); // usually a full phone: say so instead of losing it silently
     }
-    flash(s.saved);
   }
 
   // Photos, videos or voice recordings she already has: copied into Mela, locked with her PIN.
@@ -89,17 +94,23 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
     const files = [...e.target.files];
     e.target.value = '';
     const added = [];
+    let failed = false;
     for (const f of files) {
       const type = f.type.startsWith('image/') ? 'photo' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : null;
       if (!type) continue;
-      const item = await makeItem({ type, blob: f, imported: true });
-      if (!decoy) await keep(cryptoKey, item);
-      added.push(item);
+      try {
+        const item = await makeItem({ type, blob: f, imported: true });
+        if (!decoy) await keep(cryptoKey, item);
+        added.push(item);
+      } catch {
+        failed = true;
+      }
     }
-    if (!decoy && added.length) {
+    if (added.length) {
       setItems((xs) => [...added, ...xs].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt)));
     }
-    if (added.length) flash(s.importSaved.replace('{n}', added.length));
+    if (failed) flash(s.saveFailed, 5000);
+    else if (added.length) flash(s.importSaved.replace('{n}', added.length));
   }
 
   // Deleting evidence always needs the PIN, so nobody else can destroy it.
@@ -229,6 +240,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
       {asking && (
         <PinSheet
+          decoy={decoy}
           s={s}
           onCancel={() => setAsking(null)}
           onOk={() => {
@@ -242,7 +254,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
       {/* Report right here on Home, in a glass card over the page (no second page). */}
       {reporting && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="home-report">
+        <div className="sheet-backdrop" role="dialog" ref={dialogFocus} aria-modal="true" aria-labelledby="home-report">
           <div className="sheet glass report-sheet">
             <header className="report-sheet-head">
               <span className="arch"><Icon name="scale" size={26} /></span>
@@ -256,6 +268,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
 
       {deleting && (
         <PinSheet
+          decoy={decoy}
           s={s}
           title={s.deletePinTitle}
           text={s.deletePinText}
@@ -315,7 +328,7 @@ function Viewer({ s, lang, items, id, onMove, onClose }) {
 
   if (!item) return null;
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={s[TYPE_LABEL[item.type]]}>
+    <div className="viewer" role="dialog" ref={dialogFocus} aria-modal="true" aria-label={s[TYPE_LABEL[item.type]]}>
       <header className="viewer-bar">
         <span className="viewer-title">
           <Icon name={TYPE_ICON[item.type]} size={20} />

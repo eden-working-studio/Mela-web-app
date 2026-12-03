@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { onSosChange, stopSos } from '../lib/sos.js';
 import { checkPin } from '../lib/pin.js';
-import { SHORT_CODE } from '../lib/numbers.js';
+import { SHORT_CODE, SHORT_CODE_LIVE } from '../lib/numbers.js';
 import Icon from './Icon.jsx';
+import { dialogFocus } from './dialogFocus.js';
 
 const HOLD_MS = 3000; // must be held, so a pocket tap never starts it
 
@@ -17,10 +18,17 @@ export function Emergency({ s, onSos }) {
         <p>{s.cantSpeakSub}</p>
       </div>
       <SosHold s={s} onTrigger={onSos} />
-      <a className="code-note" href={`tel:${SHORT_CODE}`}>
-        <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>
-        <span>{s.sosCodeNote.replace(/\{code\}/g, SHORT_CODE)}</span>
-      </a>
+      {SHORT_CODE_LIVE ? (
+        <a className="code-note" href={`tel:${SHORT_CODE}`}>
+          <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>
+          <span>{s.sosCodeNote.replace(/\{code\}/g, SHORT_CODE)}</span>
+        </a>
+      ) : (
+        <p className="code-note soon">
+          <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>
+          <span><span className="soon-chip">{s.comingSoon}</span> {s.sosCodeNote.replace(/\{code\}/g, SHORT_CODE)}</span>
+        </p>
+      )}
     </section>
   );
 }
@@ -113,7 +121,7 @@ export function SosBanner({ s }) {
       </div>
 
       {asking && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sos-stop">
+        <div className="sheet-backdrop" role="dialog" ref={dialogFocus} aria-modal="true" aria-labelledby="sos-stop">
           {asking === 'choose' ? (
             <div className="sheet glass">
               <span className="rec-big" aria-hidden="true"><span className="rec-dot" /></span>
@@ -131,7 +139,7 @@ export function SosBanner({ s }) {
               <p className="hint">{s.sosDontSendText}</p>
               <input
                 className="pin-input"
-                type="password"
+                type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={6}

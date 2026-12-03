@@ -7,7 +7,7 @@ For every endpoint you build, test at least:
 """
 from app import sms
 from app.db import connect, insert_once
-from app.models import AlertIn, ReportIn, TripIn
+from app.models import AlertIn, ReportIn, TripExtendIn, TripIn
 
 
 def test_server_starts(client):
@@ -40,8 +40,9 @@ def test_models_accept_what_the_app_sends():
         "id": "e93b", "mode": "car", "plate": "3-A12345", "colour": "white", "vehicleType": "vtTaxi",
         "place": "", "person": "", "note": "", "contacts": [{"name": "Hana", "phone": "0911000000"}],
         "minutes": 60, "startedAt": "2026-12-05T09:30:00Z", "deadlineAt": "2026-12-05T10:30:00Z",
-        "location": None, "deviceId": "b2a9", "serverOk": False,
+        "location": None, "lang": "am", "deviceId": "b2a9",
     })
+    TripExtendIn(**{"deadlineAt": "2026-12-05T11:00:00Z", "minutes": 30})
 
 
 def test_insert_once_ignores_a_duplicate(client):

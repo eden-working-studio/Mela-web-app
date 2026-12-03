@@ -30,8 +30,7 @@ const cleanCode = (c) => c.replace(/\D/g, '');
 export const validCode = (c) => cleanCode(c).length === CODE_DIGITS;
 
 // Locks a copy of the vault key with a NEW recovery code (any older code stops working).
-async function saveRecovery(raw) {
-  const code = newCode();
+async function saveRecovery(raw, code = newCode()) {
   const recSalt = randomBytes(16);
   await setMeta('recSalt', recSalt);
   await setMeta('recWrap', await encryptBytes(await deriveKey(code, recSalt), raw));
@@ -91,15 +90,20 @@ async function rawFromPin(pin) {
 }
 
 // Returns { mode: 'vault', key } | { mode: 'duress' } | { mode: 'wrong' } | { mode: 'locked' }
+async function isDuress(pin) {
+  const duressCheck = await getMeta('duressCheck');
+  return Boolean(duressCheck) && keyOpens(await deriveKey(pin, await getMeta('salt')), duressCheck);
+}
+
 export async function checkPin(pin) {
-  if (await isLockedOut()) return { mode: 'locked' };
+  // Even during a lockout the emergency PIN still works: the alert must always go out.
+  if (await isLockedOut()) return (await isDuress(pin)) ? { mode: 'duress' } : { mode: 'locked' };
   const raw = await rawFromPin(pin);
   if (raw) {
     await setMeta('fails', { count: 0, until: 0 });
     return { mode: 'vault', key: await importDataKey(raw) };
   }
-  const duressCheck = await getMeta('duressCheck');
-  if (duressCheck && (await keyOpens(await deriveKey(pin, await getMeta('salt')), duressCheck))) return { mode: 'duress' };
+  if (await isDuress(pin)) return { mode: 'duress' };
   await countFail();
   return { mode: 'wrong' };
 }
@@ -108,7 +112,8 @@ export async function hasRecoveryCode() {
   return Boolean(await getMeta('recWrap'));
 }
 
-// From Settings: her PIN → a new recovery code (the old one stops working). null if the PIN is wrong.
+// From Settings: her PIN → { code, save } or null if the PIN is wrong. The new code is only
+// stored when she calls save() ("I wrote it down"); until then the old code keeps working.
 export async function makeRecoveryCode(pin) {
   if (await isLockedOut()) return null;
   const raw = await rawFromPin(pin);
@@ -116,22 +121,38 @@ export async function makeRecoveryCode(pin) {
     await countFail();
     return null;
   }
-  return saveRecovery(raw);
+  const code = newCode();
+  return { code, save: () => saveRecovery(raw, code) };
+}
+
+// Emergency-PIN (decoy) mode: a code that looks real but is never stored.
+export const fakeRecoveryCode = () => newCode();
+
+// The vault key's raw bytes if this recovery code is right, else null.
+async function rawFromCode(code) {
+  const recWrap = await getMeta('recWrap');
+  if (!recWrap) return null;
+  try {
+    return new Uint8Array(await decryptBytes(await deriveKey(cleanCode(code), await getMeta('recSalt')), recWrap));
+  } catch {
+    return null;
+  }
+}
+
+// Forgot PIN, step 1 (on the calculator): is this the recovery code? A wrong code counts as a
+// wrong PIN, so nobody can guess codes, and nothing on screen shows that Mela exists.
+export async function checkRecoveryCode(code) {
+  if (!validCode(code) || (await isLockedOut())) return false;
+  if (await rawFromCode(code)) return true;
+  await countFail();
+  return false;
 }
 
 // Forgot PIN: recovery code + new PIN → { ok: true, key } | { ok: false, why: 'code' | 'locked' | 'duress' }.
 // All files stay; only the PIN changes. The same code keeps working afterwards.
 export async function resetPinWithCode(code, newPin) {
   if (await isLockedOut()) return { ok: false, why: 'locked' };
-  const recWrap = await getMeta('recWrap');
-  let raw = null;
-  if (recWrap) {
-    try {
-      raw = new Uint8Array(await decryptBytes(await deriveKey(cleanCode(code), await getMeta('recSalt')), recWrap));
-    } catch {
-      raw = null;
-    }
-  }
+  const raw = await rawFromCode(code);
   if (!raw) {
     await countFail();
     return { ok: false, why: 'code' };

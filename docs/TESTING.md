@@ -97,13 +97,14 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 
 | # | Do this | Expected |
 |---|---------|----------|
-| C1 | On the calculator: hold **+**, press **=** with nothing typed | "Forgot your PIN?" page |
-| C2 | Type a wrong code | Error: the code is wrong |
-| C3 | Type the right code, a new PIN twice, confirm | Mela opens; **all old files are still there** |
+| C1 | On the calculator: hold **+**, press **=** with nothing typed | Nothing happens (it stays a calculator) |
+| C2 | Hold **+**, type a **wrong** 16-digit code, press **=** | Nothing happens; the screen shows 0 (counts as a wrong PIN) |
+| C3 | Hold **+**, type the **right** 16-digit code, press **=**, then a new PIN twice | "Forgot your PIN?" page, then Mela opens; **all old files are still there** |
 | C4 | Close Mela; open with the **old** PIN | Does not open |
 | C5 | Open with the **new** PIN | Opens |
 | C6 | Try to choose the emergency PIN as the new PIN | Error: choose a different PIN |
-| C7 | Settings → make a new recovery code (needs PIN) | New code shown; the old code no longer works |
+| C7 | Settings → make a new recovery code (needs PIN), tap "I wrote it down" | New code shown; after the tap the old code no longer works (before it, the old code still works) |
+| C8 | Set up with a PIN that starts with 0 (for example 0123); open with it | Opens |
 
 ### D. Hiding and locking
 
@@ -139,7 +140,8 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 | F1 | Open **Report** | It says clearly that reports go to EWLA only (not the police), with EWLA's address |
 | F2 | Choose files, write what happened, send | Report appears in **My reports** |
 | F3 | Without a server | Status "Saved on this phone" (it will send later) |
-| F4 | **(server)** With the server running | Status "Sent" with a case code |
+| F4 | **(server)** With the server running | Status "Sent" with a case code. Only the file details are sent for now; the files themselves stay on the phone until file upload (BACKEND §3.3) is built |
+| F7 | Double-tap Send on a slow connection | Only **one** report is created |
 | F5 | After sending, add a way to contact her (call / SMS / visit / app, safe time, code word) | Saved; optional |
 | F6 | Withdraw a report (trash + PIN) | Removed from the list |
 
@@ -154,7 +156,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | G3 | Open Mela during the recording | A banner: recording. Choices: send now, keep recording, don't send (needs PIN) |
 | G4 | Choose **send now** | Recording stops; the mic turns off; message "SOS is on its way…" |
 | G5 | Do it again, choose **don't send** + PIN | Message "SOS cancelled…"; the recording is in My files, not sent |
-| G6 | Let it run to the end | Recording saved in My files and sent (or queued without a server) |
+| G6 | Let it run to the end | Recording saved in My files; the report is sent (or waits without a server). The recording itself stays on the phone until file upload is built |
 | G7 | Microphone permission denied | SOS still sends the alert with location |
 
 ### H. Check-in
@@ -197,7 +199,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | K2 | Tap a starter question | Answer appears |
 | K3 | Type "I forgot my PIN" | Explains the recovery code |
 | K4 | Type "he hit me" | Urgent answer first: SOS, 731, police |
-| K5 | Press **Esc** or close | Panel closes; focus returns to the Ask button |
+| K5 | Tap close (✕) | Panel closes; focus returns to the Ask button. (**Esc** is the quick-exit key on a PC: it closes Mela completely, also from here) |
 
 ### L. Emergency PIN (empty page)
 

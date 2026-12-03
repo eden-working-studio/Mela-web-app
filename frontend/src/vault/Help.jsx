@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getLocation } from '../lib/location.js';
 import { getContacts } from '../lib/trips.js';
-import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, pretty } from '../lib/numbers.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, SHORT_CODE_LIVE, pretty } from '../lib/numbers.js';
 import { SAMPLE_PLACES, EWLA_PLACE, metres } from '../help/places.js';
 import { nearbyPlaces } from '../help/nearby.js';
 import Icon from '../ui/Icon.jsx';
@@ -129,13 +129,21 @@ export default function Help({ s, lang, cryptoKey }) {
   return (
     <>
       {/* 731 first: for when she cannot speak. No one answers; it records and sends. */}
-      <a className="silent-line" href={`tel:${SHORT_CODE}`}>
-        <span className="silent-num"><Icon name="phone" size={22} /> {SHORT_CODE}</span>
-        <span className="row-text">
-          <strong>{s.cantSpeakTitle.replace('{code}', SHORT_CODE)}</strong>
-          <span>{s.sosCodeLine}</span>
-        </span>
-      </a>
+      {/* Not live yet (lib/numbers.js): shown as "Coming soon", not a link, so it is never dialled. */}
+      {(() => {
+        const inner = (
+          <>
+            <span className="silent-num"><Icon name="phone" size={22} /> {SHORT_CODE}</span>
+            <span className="row-text">
+              <strong>{s.cantSpeakTitle.replace('{code}', SHORT_CODE)}</strong>
+              <span>{SHORT_CODE_LIVE ? s.sosCodeLine : <><span className="soon-chip">{s.comingSoon}</span> {s.sosCodeLine}</>}</span>
+            </span>
+          </>
+        );
+        return SHORT_CODE_LIVE
+          ? <a className="silent-line" href={`tel:${SHORT_CODE}`}>{inner}</a>
+          : <div className="silent-line soon">{inner}</div>;
+      })()}
 
       <section className="help-sec call-sec">
         <h2>{s.callAndSpeak}</h2>

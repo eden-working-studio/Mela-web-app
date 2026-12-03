@@ -12,6 +12,7 @@ export default function RecoveryCode({ s, code }) {
       <ul className="rec-points">
         <li><Icon name="note" size={18} /><span>{s.recKeep}</span></li>
         <li><Icon name="lock" size={18} /><span>{s.recOnce}</span></li>
+        <li><Icon name="plus" size={18} /><span>{s.recHowTo}</span></li>
       </ul>
     </div>
   );

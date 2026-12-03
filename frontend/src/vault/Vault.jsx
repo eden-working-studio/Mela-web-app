@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta } from '../lib/db.js';
@@ -14,6 +14,8 @@ import Route from './Route.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
 import { startSos, onSosSaved } from '../lib/sos.js';
+import { flushReports } from '../lib/reports.js';
+import { getTrip, syncTrip } from '../lib/trips.js';
 
 const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
@@ -43,19 +45,29 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   // PIN check in the middle: if someone else picks up the phone, they meet the PIN, not her data.
   const [relock, setRelock] = useState(false);
   const lastPin = useRef(Date.now());
-  const busy = useRef(false); // recording a photo/voice/video: wait until it is finished
+  // Things that must not be interrupted: recording, a recovery code on screen. While any is on,
+  // the 3-minute PIN check waits and the 1-minute idle lock is paused.
+  const busy = useRef(new Set());
+  const setBusy = useCallback((who, on) => {
+    if (on) busy.current.add(who);
+    else busy.current.delete(who);
+    onKeepAwake?.(who, on);
+  }, [onKeepAwake]);
+  const recordsBusy = useCallback((on) => setBusy('capture', on), [setBusy]);
+  const settingsBusy = useCallback((on) => setBusy('recovery', on), [setBusy]);
+  const routeAwake = useCallback((on) => onKeepAwake?.('route', on), [onKeepAwake]);
 
   useEffect(() => {
     const due = () => {
-      if (!busy.current && Date.now() - lastPin.current >= RECHECK_MS) {
+      if (!busy.current.size && Date.now() - lastPin.current >= RECHECK_MS) {
         setRelock(true);
         setFilesUnlocked(false);
       }
     };
     const t = setInterval(due, 5000);
-    // Developers can trigger it at once: mela.relock() in the console (dev only).
+    // Developers can trigger it at once: mela.relock() in the console (dev only, not in the real app).
     const now = () => { setRelock(true); setFilesUnlocked(false); };
-    window.addEventListener('mela-relock', now);
+    if (import.meta.env.DEV) window.addEventListener('mela-relock', now);
     return () => { clearInterval(t); window.removeEventListener('mela-relock', now); };
   }, []);
 
@@ -63,12 +75,19 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     getMeta('useLocation').then((v) => setUseLocation(v !== false));
     if (!cryptoKey) return undefined;
     loadAll(cryptoKey).then(setItems);
+    // Reports and a Check-in waiting for internet go out now, and again when the internet returns.
+    const retry = () => {
+      flushReports(cryptoKey).catch(() => {});
+      getTrip(cryptoKey).then((trip) => syncTrip(cryptoKey, trip)).catch(() => {});
+    };
+    retry();
+    window.addEventListener('online', retry);
     // SOS recording finished: refresh the files and tell her what happened (only seen if Mela is open).
     const off = onSosSaved(({ sent }) => {
       loadAll(cryptoKey).then(setItems);
       flash(sent ? sNow.current.sosDone : sNow.current.sosKept, 5000);
     });
-    return () => { off(); setItems([]); };
+    return () => { off(); window.removeEventListener('online', retry); setItems([]); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cryptoKey]);
 
@@ -84,7 +103,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
 
   // SOS: start the secret recording, then straight back to the calculator.
   function sos() {
-    startSos(cryptoKey, { decoy });
+    startSos(cryptoKey, { decoy, description: s.sosAutoDesc });
     onExit();
   }
   const shared = { s, lang, cryptoKey, decoy, flash };
@@ -147,15 +166,16 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
               {s.locationConsent}
             </label>
             <p className="hint">{s.quickExitTip}</p>
-            <RecoverySettings s={s} />
+            <RecoverySettings s={s} decoy={decoy} onBusy={settingsBusy} />
           </section>
         )}
 
-        <SosBanner s={s} />
+        {/* Never in emergency-PIN mode: a running SOS there would give the empty Mela away. */}
+        {!decoy && <SosBanner s={s} />}
         <div key={tab} className="screen-in">
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={(b) => { busy.current = b; }} onSos={sos} />}
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onSos={sos} />}
         {tab === 'report' && <Report {...shared} items={items} />}
-        {tab === 'route' && <Route {...shared} onKeepAwake={onKeepAwake} />}
+        {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}
         {tab === 'trip' && <SafeTrip {...shared} />}
         {tab === 'help' && <Help {...shared} />}
         </div>
@@ -186,6 +206,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
       {relock && (
         <Relock
           s={s}
+          decoy={decoy}
           onOk={() => { lastPin.current = Date.now(); setRelock(false); }}
           onExit={onExit}
         />
