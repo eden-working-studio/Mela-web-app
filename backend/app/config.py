@@ -22,6 +22,7 @@ class Settings:
     sms_gateway_url: str = os.getenv("SMS_GATEWAY_URL", "")  # e.g. http://192.168.1.20:8080/message
     sms_gateway_user: str = os.getenv("SMS_GATEWAY_USER", "")
     sms_gateway_password: str = os.getenv("SMS_GATEWAY_PASSWORD", "")
+    sms_gateway_sim: str = os.getenv("SMS_GATEWAY_SIM", "")  # 1 or 2 = which SIM sends (dual-SIM); empty = phone default
     police_sms_lang: str = os.getenv("POLICE_SMS_LANG", "am")  # en | am | om | ti: language of the police SMS
     secret_key: str = os.getenv("SECRET_KEY", "")  # security.py must refuse to start staff login without it
     db_path: Path = _path("DB_PATH", "data/mela.db")

@@ -20,7 +20,7 @@ def test_gateway_sends_the_right_request(monkeypatch):
             pass
 
     monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_mode="gateway", sms_gateway_url="http://phone:8080/message",
-                                                 sms_gateway_user="u", sms_gateway_password="p"))
+                                                 sms_gateway_user="u", sms_gateway_password="p", sms_gateway_sim=""))
     monkeypatch.setattr(sms.httpx, "post", lambda url, **kw: calls.append((url, kw)) or Ok())
     assert sms.send_sms("0911223344", "hello") is True
     url, kw = calls[0]
@@ -32,3 +32,17 @@ def test_gateway_without_url_fails_loudly(monkeypatch):
     monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_mode="gateway", sms_gateway_url=""))
     with pytest.raises(RuntimeError):
         sms.send_sms("0911223344", "hello")
+
+
+def test_gateway_can_choose_the_sim(monkeypatch):
+    calls = []
+
+    class Ok:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_mode="gateway", sms_gateway_url="http://phone:8080/message",
+                                                 sms_gateway_sim="2"))
+    monkeypatch.setattr(sms.httpx, "post", lambda url, **kw: calls.append(kw) or Ok())
+    sms.send_sms("0911223344", "hello")
+    assert calls[0]["json"]["simNumber"] == 2

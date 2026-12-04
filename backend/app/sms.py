@@ -37,9 +37,12 @@ def send_sms(phone: str, text: str) -> bool:
     if settings.sms_mode == "gateway":
         if not settings.sms_gateway_url:
             raise RuntimeError("SMS_MODE=gateway but SMS_GATEWAY_URL is empty (backend/.env)")
+        body = {"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]}
+        if settings.sms_gateway_sim:
+            body["simNumber"] = int(settings.sms_gateway_sim)  # dual-SIM phone: send with this SIM
         res = httpx.post(
             settings.sms_gateway_url,
-            json={"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]},
+            json=body,
             auth=(settings.sms_gateway_user, settings.sms_gateway_password),
             timeout=15,
         )
