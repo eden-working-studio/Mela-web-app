@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n/strings.js';
-import { resetPinWithCode, validPin } from '../lib/pin.js';
+import { resetPinWithCode, validPin, lockoutMinutesLeft } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
 
@@ -22,7 +22,8 @@ export default function Recover({ lang, code, onDone, onCancel }) {
     const res = await resetPinWithCode(code, pin);
     setBusy(false);
     if (res.ok) return onDone(res.key);
-    setError({ code: s.resetBadCode, locked: s.resetLocked, duress: s.resetDuress }[res.why]);
+    const locked = s.resetLocked.replace('{min}', Math.max(1, await lockoutMinutesLeft()));
+    setError({ code: s.resetBadCode, locked, duress: s.resetDuress }[res.why]);
   }
 
   const typed = (set) => (v) => { set(v); setError(''); };

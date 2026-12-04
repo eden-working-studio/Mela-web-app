@@ -50,7 +50,7 @@ New to the team? Read this file, run the app, then go through **one** section of
   and gets a **16-digit recovery code** (sets a new PIN without losing files).
 - Mela closes in one second: the ✕ button, the Back button, shaking the phone, or turning the screen off.
 - It also locks after 1 minute untouched, and asks for the PIN again every 3 minutes (30 seconds to answer).
-- 5 wrong PINs → wait 5 minutes.
+- Every 5 wrong PINs → a wait that grows: 5, 5, 15, 30, then 60 minutes. The right PIN resets it. The emergency PIN always works.
 
 **Main features** (tabs: Home, Report, Navigate, Check-in, Help)
 

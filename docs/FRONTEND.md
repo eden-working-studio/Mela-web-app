@@ -33,7 +33,7 @@ walk safer routes and set a Check-in timer.
 | **Forgot PIN** | Type the 16-digit recovery code on the calculator. She sets a new PIN and keeps all her files. |
 | **Quick exit** | Tap the orange ✕, press Back, or shake the phone. Back to the calculator at once. |
 | **Auto lock** | Locks when the screen turns off or she switches apps. Every 3 minutes it asks for the PIN again (the rest of the screen is blurred). |
-| **Wrong PINs** | After several wrong tries it waits before allowing more. The calculator never shows the PIN. |
+| **Wrong PINs** | Every 5 wrong PINs block all tries for a while, longer each time: 5, 5, 15, 30, then 1 hour for every 5 more. The right PIN resets it. The emergency PIN always works, and nothing is ever deleted. The calculator never shows the PIN or says "wrong". |
 
 ---
 

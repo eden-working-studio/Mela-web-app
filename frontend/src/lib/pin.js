@@ -10,7 +10,11 @@ import { getMeta, setMeta } from './db.js';
 
 const CHECK = new TextEncoder().encode('ok');
 const MAX_FAILS = 5;
-const LOCKOUT_MS = 5 * 60 * 1000;
+// Every 5 wrong PINs (or recovery codes) block all tries for a while, longer each time:
+// 5 → 5 min, 10 → 5 min, 15 → 15 min, 20 → 30 min, then 1 hour for every 5 more.
+// The right PIN starts it all again. Nothing is ever deleted (an abuser could use that to destroy evidence).
+const LOCKOUT_STEPS_MIN = [5, 5, 15, 30, 60];
+export const lockoutMinutes = (block) => LOCKOUT_STEPS_MIN[Math.min(block, LOCKOUT_STEPS_MIN.length - 1)];
 const CODE_DIGITS = 16;
 
 export async function isSetUp() {
@@ -55,7 +59,7 @@ export async function setupPins(pin, duressPin) {
 }
 
 // Development (`npm run dev`) has no lockout, so wrong PINs while testing never block the team.
-// The real app (`npm run build`) keeps it: 5 wrong PINs or codes → blocked for 5 minutes.
+// The real app (`npm run build`) keeps it (see LOCKOUT_STEPS_MIN).
 const LOCKOUT_ON = !import.meta.env?.DEV;
 
 export async function isLockedOut() {
@@ -64,10 +68,20 @@ export async function isLockedOut() {
   return Date.now() < f.until;
 }
 
-async function countFail() {
+// Whole minutes left in the current block (0 = not blocked). For the "wait N minutes" message.
+export async function lockoutMinutesLeft() {
+  if (!LOCKOUT_ON) return 0;
   const f = (await getMeta('fails')) || { count: 0, until: 0 };
+  return Math.max(0, Math.ceil((f.until - Date.now()) / 60_000));
+}
+
+async function countFail() {
+  const f = (await getMeta('fails')) || { count: 0, until: 0, blocks: 0 };
   const count = f.count + 1;
-  await setMeta('fails', count >= MAX_FAILS ? { count: 0, until: Date.now() + LOCKOUT_MS } : { count, until: 0 });
+  const blocks = f.blocks || 0; // blocks so far since the last right PIN
+  await setMeta('fails', count >= MAX_FAILS
+    ? { count: 0, until: Date.now() + lockoutMinutes(blocks) * 60_000, blocks: blocks + 1 }
+    : { count, until: 0, blocks });
 }
 
 // The vault key's raw bytes if this PIN is right, else null.

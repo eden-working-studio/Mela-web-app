@@ -143,7 +143,7 @@ export const TOPICS = [
       'Use your 16-digit recovery code (you saw it when you first set up Mela):',
       '• On the calculator, hold + (or tap it 3 times), type the 16-digit code, then press =.',
       '• Choose a new PIN. All your files stay.',
-      'No code? Try the PINs you might have used. After 5 wrong tries, wait 5 minutes.',
+      'No code? Try the PINs you might have used. After 5 wrong tries, wait 5 minutes. If it keeps happening, the wait gets longer (up to 1 hour).',
       'Without the PIN or the code, no one can open the files on this phone, not even Mela. Reports you already sent are safe with EWLA (+251 11 550 8394).',
       'Lost your code but still know your PIN? Open Settings and make a new recovery code.',
     ],
