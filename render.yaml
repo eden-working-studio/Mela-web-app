@@ -10,6 +10,10 @@ services:
     # never replaces the running server. Netlify still deploys the app on every push.
     autoDeployTrigger: checksPass
     rootDir: backend
+    # Redeploy only when server files change (frontend and docs pushes never touch the server).
+    buildFilter:
+      paths:
+        - backend/**
     buildCommand: pip install -r requirements.txt
     # --no-access-log: the access log would write URLs like /api/places/search?q=<where she goes>.
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
