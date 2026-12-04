@@ -68,13 +68,6 @@ export async function isLockedOut() {
   return Date.now() < f.until;
 }
 
-// Whole minutes left in the current block (0 = not blocked). For the "wait N minutes" message.
-export async function lockoutMinutesLeft() {
-  if (!LOCKOUT_ON) return 0;
-  const f = (await getMeta('fails')) || { count: 0, until: 0 };
-  return Math.max(0, Math.ceil((f.until - Date.now()) / 60_000));
-}
-
 async function countFail() {
   const f = (await getMeta('fails')) || { count: 0, until: 0, blocks: 0 };
   const count = f.count + 1;

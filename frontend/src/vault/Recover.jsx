@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n/strings.js';
-import { resetPinWithCode, validPin, lockoutMinutesLeft } from '../lib/pin.js';
+import { resetPinWithCode, validPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
 
@@ -22,8 +22,9 @@ export default function Recover({ lang, code, onDone, onCancel }) {
     const res = await resetPinWithCode(code, pin);
     setBusy(false);
     if (res.ok) return onDone(res.key);
-    const locked = s.resetLocked.replace('{min}', Math.max(1, await lockoutMinutesLeft()));
-    setError({ code: s.resetBadCode, locked, duress: s.resetDuress }[res.why]);
+    // Blocked after too many tries? Say exactly what a wrong code says: someone watching must not
+    // learn that there is a lock or how long it lasts. (Ask Mela explains the wait to her privately.)
+    setError({ code: s.resetBadCode, locked: s.resetBadCode, duress: s.resetDuress }[res.why]);
   }
 
   const typed = (set) => (v) => { set(v); setError(''); };
