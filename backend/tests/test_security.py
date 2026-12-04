@@ -115,7 +115,8 @@ def test_a_normal_post_still_reaches_the_route(client):
         "location": {"lat": 9.01, "lng": 38.76, "accuracy": 20},
         "at": "2026-12-05T09:30:00Z",
     })
-    assert res.status_code == 501
+    assert res.status_code == 200
+    assert res.json() == {"id": "6f1c"}
 
 
 def test_login_is_rate_limited(client):
