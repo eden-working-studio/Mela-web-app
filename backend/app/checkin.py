@@ -36,7 +36,7 @@ TEXTS = {
         "police_if_anon": "If you can't reach them and think they may not be safe, call the police on {police}.",
         "tail": "({name} chose you as a trusted contact in Mela, a safety app.)",
         "car": "in this vehicle: {type}, plate {plate}{colour}", "place": "at {place}{person}", "person": ", meeting {person}",
-        "sep": ", ", "safe": "Mela update: {name} checked in at {time} and says she is safe. No need to call the police. Thank you for checking on her.", "safe_anon": "Mela update: the person who chose you as a trusted contact checked in at {time} and says they are safe. No need to call the police. Thank you.", "p_safe": "Mela update for the police: {who} checked in at {time} and says she is safe. The earlier alert can be closed.", "unknown": "not known",
+        "sep": ", ", "safe": "Mela update: {name} checked in at {time} and says she is safe. No need to call the police. You can call her{phone} to be sure she is OK. Thank you for checking on her.", "safe_anon": "Mela update: the person who chose you as a trusted contact checked in at {time} and says they are safe. No need to call the police. You can call them{phone} to be sure they are OK. Thank you.", "p_safe": "Mela update for the police: {who} checked in at {time} and says she is safe. The earlier alert can be closed.", "unknown": "not known",
         "types": {"vtTaxi": "Taxi", "vtRide": "Ride app", "vtBajaj": "Bajaj", "vtBus": "Minibus", "vtOther": "Other"},
         "p_head": "Mela alert for the police: {who} did not check in by {time} as planned, and may not be safe.",
         "p_woman": "a woman", "p_phone": "Her phone: {phone}.", "p_tail": "Her trusted contacts got an alert too.",
@@ -53,7 +53,7 @@ TEXTS = {
         "police_if_anon": "ማግኘት ካልቻሉና ደህና ላይሆኑ ይችላሉ ብለው ካሰቡ ለፖሊስ በ{police} ይደውሉ።",
         "tail": "({name} በደህንነት መተግበሪያው መላ ላይ እርስዎን የታመነ ሰው አድርጋ መርጣዎታለች።)",
         "car": "{type}፣ ታርጋ {plate}{colour}", "place": "በ{place}{person}", "person": "፣ ከ{person} ጋር",
-        "sep": "፣ ", "safe": "የመላ ማሻሻያ፦ {name} በ{time} አረጋግጣለች፤ ደህና መሆኗን ገልጻለች። ለፖሊስ መደወል አያስፈልግም። ስላጣሩላት እናመሰግናለን።", "safe_anon": "የመላ ማሻሻያ፦ እርስዎን የታመነ ሰው አድርገው የመረጡት ሰው በ{time} አረጋግጠዋል፤ ደህና መሆናቸውን ገልጸዋል። ለፖሊስ መደወል አያስፈልግም። እናመሰግናለን።", "p_safe": "የመላ ማሻሻያ ለፖሊስ፦ {who} በ{time} አረጋግጣለች፤ ደህና መሆኗን ገልጻለች። ቀደም ያለው ማሳወቂያ ሊዘጋ ይችላል።", "unknown": "አይታወቅም",
+        "sep": "፣ ", "safe": "የመላ ማሻሻያ፦ {name} በ{time} አረጋግጣለች፤ ደህና መሆኗን ገልጻለች። ለፖሊስ መደወል አያስፈልግም። ደህና መሆኗን ለማረጋገጥ{phone} ሊደውሉላት ይችላሉ። ስላጣሩላት እናመሰግናለን።", "safe_anon": "የመላ ማሻሻያ፦ እርስዎን የታመነ ሰው አድርገው የመረጡት ሰው በ{time} አረጋግጠዋል፤ ደህና መሆናቸውን ገልጸዋል። ለፖሊስ መደወል አያስፈልግም። ደህና መሆናቸውን ለማረጋገጥ{phone} ሊደውሉላቸው ይችላሉ። እናመሰግናለን።", "p_safe": "የመላ ማሻሻያ ለፖሊስ፦ {who} በ{time} አረጋግጣለች፤ ደህና መሆኗን ገልጻለች። ቀደም ያለው ማሳወቂያ ሊዘጋ ይችላል።", "unknown": "አይታወቅም",
         "types": {"vtTaxi": "ታክሲ", "vtRide": "የራይድ መኪና", "vtBajaj": "ባጃጅ", "vtBus": "ሚኒባስ", "vtOther": "ሌላ መኪና"},
         "p_head": "የመላ ማሳወቂያ ለፖሊስ፦ {who} እንደታቀደው እስከ {time} ድረስ አላረጋገጠችም፤ ደህና ላትሆን ትችላለች።",
         "p_woman": "አንዲት ሴት", "p_phone": "ስልኳ፦ {phone}።", "p_tail": "ለታመኑ ሰዎቿም ማሳወቂያ ተልኳል።",
@@ -70,7 +70,7 @@ TEXTS = {
         "police_if_anon": "Yoo isaan argachuu dadhabdanii nagaa dhiisuu isaanii shakkitan, poolisii {police} bilbilaa.",
         "tail": "({name} appii nageenyaa Mela irratti isin akka nama amanamaatti filatteetti.)",
         "car": "{type} keessa, taargaa {plate}{colour}", "place": "{place} irra{person}", "person": ", {person} waliin",
-        "sep": ", ", "safe": "Haaromsa Mela: {name} sa'aatii {time} mirkaneessiteetti, nagaa akka jirtu himteetti. Poolisiif bilbiluun hin barbaachisu. Waan ishee gaafattaniif galatoomaa.", "safe_anon": "Haaromsa Mela: namni isin akka nama amanamaatti filate sa'aatii {time} mirkaneesseera, nagaa akka jiru himeera. Poolisiif bilbiluun hin barbaachisu. Galatoomaa.", "p_safe": "Haaromsa Mela poolisiif: {who} sa'aatii {time} mirkaneessiteetti, nagaa akka jirtu himteetti. Hubachiisni duraa cufamuu danda'a.", "unknown": "hin beekamu",
+        "sep": ", ", "safe": "Haaromsa Mela: {name} sa'aatii {time} mirkaneessiteetti, nagaa akka jirtu himteetti. Poolisiif bilbiluun hin barbaachisu. Nagaa ishee mirkaneeffachuuf isheef bilbiluu dandeessu{phone}. Waan ishee gaafattaniif galatoomaa.", "safe_anon": "Haaromsa Mela: namni isin akka nama amanamaatti filate sa'aatii {time} mirkaneesseera, nagaa akka jiru himeera. Poolisiif bilbiluun hin barbaachisu. Nagaa isaanii mirkaneeffachuuf bilbiluu dandeessu{phone}. Galatoomaa.", "p_safe": "Haaromsa Mela poolisiif: {who} sa'aatii {time} mirkaneessiteetti, nagaa akka jirtu himteetti. Hubachiisni duraa cufamuu danda'a.", "unknown": "hin beekamu",
         "types": {"vtTaxi": "Taaksii", "vtRide": "Appii raayidii", "vtBajaj": "Baajaajii", "vtBus": "Miinibaasii", "vtOther": "Konkolaataa biraa"},
         "p_head": "Hubachiisa Mela poolisiif: {who} akka karoorfametti hanga {time} hin mirkaneessine; nagaa dhiisuu dandeessi.",
         "p_woman": "dubartii tokko", "p_phone": "Bilbila ishee: {phone}.", "p_tail": "Namoonni ishee amanamoon hubachiisa argataniiru.",
@@ -87,7 +87,7 @@ TEXTS = {
         "police_if_anon": "ክትረኽብዎም እንተዘይኪኢልኩምን ደሓን ዘይኮኑ ኮይኑ እንተተሰሚዑኩምን፣ ናብ ፖሊስ {police} ደውሉ።",
         "tail": "({name} ኣብ መላ፣ ናይ ድሕንነት ኣፕ፣ ከም እሙን ሰብ መሪጻትኩም።)",
         "car": "ኣብ {type}፣ ሰሌዳ {plate}{colour}", "place": "ኣብ {place}{person}", "person": "፣ ምስ {person}",
-        "sep": "፣ ", "safe": "ሓድሽ ሓበሬታ መላ፦ {name} ኣብ {time} ኣረጋጊጻ፤ ደሓን ምዃና ገሊጻ። ናብ ፖሊስ ምድዋል ኣየድልን። ስለ ዝተሓተትኩምላ የቐንየልና።", "safe_anon": "ሓድሽ ሓበሬታ መላ፦ ንስኹም ከም እሙን ሰብ ዝመረጸኩም ሰብ ኣብ {time} ኣረጋጊጹ፤ ደሓን ምዃኑ ገሊጹ። ናብ ፖሊስ ምድዋል ኣየድልን። የቐንየልና።", "p_safe": "ሓድሽ ሓበሬታ መላ ንፖሊስ፦ {who} ኣብ {time} ኣረጋጊጻ፤ ደሓን ምዃና ገሊጻ። እቲ ቅድሚኡ ዝነበረ መጠንቀቕታ ክዕጾ ይኽእል።", "unknown": "ኣይፍለጥን",
+        "sep": "፣ ", "safe": "ሓድሽ ሓበሬታ መላ፦ {name} ኣብ {time} ኣረጋጊጻ፤ ደሓን ምዃና ገሊጻ። ናብ ፖሊስ ምድዋል ኣየድልን። ደሓን ምዃና ንምርግጋጽ{phone} ክትድውሉላ ትኽእሉ ኢኹም። ስለ ዝተሓተትኩምላ የቐንየልና።", "safe_anon": "ሓድሽ ሓበሬታ መላ፦ ንስኹም ከም እሙን ሰብ ዝመረጸኩም ሰብ ኣብ {time} ኣረጋጊጹ፤ ደሓን ምዃኑ ገሊጹ። ናብ ፖሊስ ምድዋል ኣየድልን። ደሓን ምዃኑ ንምርግጋጽ{phone} ክትድውሉሉ ትኽእሉ ኢኹም። የቐንየልና።", "p_safe": "ሓድሽ ሓበሬታ መላ ንፖሊስ፦ {who} ኣብ {time} ኣረጋጊጻ፤ ደሓን ምዃና ገሊጻ። እቲ ቅድሚኡ ዝነበረ መጠንቀቕታ ክዕጾ ይኽእል።", "unknown": "ኣይፍለጥን",
         "types": {"vtTaxi": "ታክሲ", "vtRide": "ራይድ", "vtBajaj": "ባጃጅ", "vtBus": "ሚኒባስ", "vtOther": "ካልእ መኪና"},
         "p_head": "መጠንቀቕታ መላ ንፖሊስ፦ {who} ከም ዝተመደበ ክሳብ {time} ኣየረጋገጸትን፤ ደሓን ዘይትኸውን ትኽእል።",
         "p_woman": "ሓንቲ ጓል ኣንስተይቲ", "p_phone": "ስልካ፦ {phone}።", "p_tail": "እሙናት ሰባታ'ውን መጠንቀቕታ በጺሕዎም።",
@@ -178,13 +178,15 @@ def send_all_clear(db: sqlite3.Connection, trip_id: str) -> bool:
     trip = db.execute("SELECT * FROM trips WHERE id = ?", (trip_id,)).fetchone()
     d = json.loads(trip["details_json"] or "{}")
     name = (d.get("myName") or "").strip()[:40]
+    her_phone = (d.get("myPhone") or "").strip()[:20]
     time = datetime.now(ADDIS).strftime("%H:%M")
     t = TEXTS.get(d.get("lang"), TEXTS["en"])
     p = TEXTS.get(settings.police_sms_lang, TEXTS["en"])
     contacts = [c.get("phone") for c in json.loads(trip["contacts_json"] or "[]")]
     try:
         for phone in dict.fromkeys(x for x in contacts if x):
-            send_sms(phone, (t["safe"] if name else t["safe_anon"]).format(name=name, time=time))
+            send_sms(phone, (t["safe"] if name else t["safe_anon"]).format(
+                name=name, time=time, phone=t["phone"].format(phone=her_phone) if her_phone else ""))
         if settings.police_alert_phone and settings.police_alert_phone not in contacts:
             send_sms(settings.police_alert_phone, p["p_safe"].format(who=name or p["p_woman"], time=time))
     except Exception:

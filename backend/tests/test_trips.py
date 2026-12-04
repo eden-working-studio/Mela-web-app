@@ -139,13 +139,14 @@ def test_failed_sms_is_retried(client, monkeypatch):
 
 
 def test_checking_in_after_the_alert_sends_an_all_clear_once(client):
-    client.post("/api/trips", json=trip(myName="Selam"))
+    client.post("/api/trips", json=trip(myName="Selam", myPhone="0911223344"))
     timer.check_due_trips()
     sms.sent.clear()
     for _ in range(2):  # resent by the phone: still one all-clear
         assert client.post("/api/trips/t1/cancel", json={"duress": False}).status_code == 200
     assert [m["phone"] for m in sms.sent] == ["0911000001", "0911999999"]
     assert sms.sent[0]["text"].startswith("Mela update: Selam checked in at ") and "says she is safe" in sms.sent[0]["text"]
+    assert "You can call her on 0911223344 to be sure she is OK." in sms.sent[0]["text"]
     assert sms.sent[1]["text"].startswith("የመላ ማሻሻያ ለፖሊስ፦ Selam")
     assert row("t1")["status"] == "safe"
 
