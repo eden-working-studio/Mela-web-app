@@ -46,13 +46,18 @@ Add your own file (`tests/test_alerts.py`, `tests/test_reports.py`…). For ever
 | Tsio | `app/routers/reports.py`, `app/routers/staff.py` | BACKEND.md §3.2, §3.3, §3.6 |
 | Turkeet | `app/routers/alerts.py`, `app/routers/voice.py`, `app/security.py` | BACKEND.md §3.1, §3.5, §3.6 |
 
+**Security is ready for Tsio.** `app/security.py` has the password hash, the signed token,
+`require_staff`, the audit row, and the request limits. The login route is still Tsio's
+(`app/routers/staff.py`). Handoff, including the function names: [BACKEND.md §3.6](../docs/BACKEND.md#36-partner-dashboards-staff-only).
+SOS alerts are saved, and the police text prints in the terminal (`SMS_MODE=console`). The 731 line is not built yet.
+
 The comment at the top of each file says what to build and when it is done.
 
 ## Shared files (change them only with the team)
 
 | File | What it is |
 |------|------------|
-| `app/main.py` | Starts the server, adds every router, creates tables, runs the Check-in timer |
+| `app/main.py` | Starts the server, adds every router, creates tables, runs the Check-in timer. Also installs `LimitMiddleware` from `security.py` (rate limit and body size on `POST /api`) |
 | `app/config.py` | Settings from `.env`: `SMS_MODE`, `POLICE_ALERT_PHONE`, `SECRET_KEY`, `DB_PATH`, `FILES_DIR` |
 | `app/db.py` | The tables, `connect()` and `insert_once()` (saves a row unless it is already there) |
 | `app/models.py` | The exact JSON the app sends. Change only together with the front end |
