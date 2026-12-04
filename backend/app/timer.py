@@ -10,13 +10,22 @@ deadline_at lives in the database, so a server restart loses nothing.
 import asyncio
 import logging
 
+from app.checkin import send_trip_alert
+from app.db import connect, now
+
 log = logging.getLogger("mela.timer")
 EVERY_SECONDS = 30
 
 
 def check_due_trips() -> int:
     """Send the SMS for every trip whose time ran out. Returns how many were sent."""
-    return 0  # TODO(Eden): build it (see above)
+    with connect() as db:
+        due = [r["id"] for r in db.execute(
+            "SELECT id FROM trips WHERE status = 'active' AND deadline_at <= ?", (now(),))]
+        sent = sum(send_trip_alert(db, trip_id) for trip_id in due)
+    if sent:
+        log.info("check-in alerts sent: %d", sent)  # a count only: never numbers or text
+    return sent
 
 
 async def run_forever() -> None:

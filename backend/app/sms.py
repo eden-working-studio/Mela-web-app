@@ -11,7 +11,7 @@ sent: list[dict] = []  # console mode only: what would have been sent (tests che
 def send_sms(phone: str, text: str) -> bool:
     if settings.sms_mode == "console":
         sent.append({"phone": phone, "text": text})
-        print(f"[SMS console] to {phone}: {text}")
+        print(f"[SMS console] to {phone}: {text}", flush=True)  # flush: shows at once, even in a log file
         return True
     if settings.sms_mode == "gateway":
         # TODO(team): the real SMS service. Never log the phone number or the text here.

@@ -172,6 +172,11 @@ Extend, location and cancel have no `id` in the body, so they must be safe to re
 an absolute time, location keeps the last one, a second cancel changes nothing. An extend or location for
 a trip that is already cancelled is ignored (200). A cancel for an unknown trip id answers 200 too.
 
+**Built** (`routers/trips.py`, `timer.py`, `checkin.py`, tests in `tests/test_trips.py`). Two things the
+others should know: a sent check-in alert is also saved in `alerts` with `source = 'trip'` and id
+`trip-<trip id>` (so it shows on the police/EWLA alert list), and the SMS goes to the contacts and to
+`POLICE_ALERT_PHONE` (set it in `backend/.env`).
+
 **The timer must survive a server restart.** Do not keep it only in memory. Keep `deadlineAt` in the
 database and run a loop every 30 seconds:
 `SELECT trips WHERE status='active' AND deadlineAt <= now()` → send SMS → set `status='alerted'`.
