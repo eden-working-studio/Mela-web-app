@@ -18,6 +18,7 @@ def _path(name: str, default: str) -> Path:
 class Settings:
     sms_mode: str = os.getenv("SMS_MODE", "console")  # console | gateway
     police_alert_phone: str = os.getenv("POLICE_ALERT_PHONE", "")
+    police_sms_lang: str = os.getenv("POLICE_SMS_LANG", "am")  # en | am | om | ti: language of the police SMS
     secret_key: str = os.getenv("SECRET_KEY", "")  # security.py must refuse to start staff login without it
     db_path: Path = _path("DB_PATH", "data/mela.db")
     files_dir: Path = _path("FILES_DIR", "data/files")

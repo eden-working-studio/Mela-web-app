@@ -11,6 +11,9 @@ import { sendDuressAlert } from './alerts.js';
 
 export const getContacts = (key) => getSecure(key, 'contacts', []);
 export const saveContacts = (key, list) => setSecure(key, 'contacts', list);
+// Optional name and phone for the SMS, remembered (encrypted) for her next check-in.
+export const getMe = (key) => getSecure(key, 'me', { myName: '', myPhone: '' });
+export const saveMe = (key, me) => setSecure(key, 'me', me);
 export const getTrip = (key) => getSecure(key, 'trip', null);
 const saveTrip = (key, trip) => setSecure(key, 'trip', trip);
 

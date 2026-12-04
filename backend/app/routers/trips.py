@@ -30,7 +30,7 @@ def _utc(value: str) -> str:
 @router.post("")
 def start_trip(body: TripIn):
     loc = body.location
-    details = {k: getattr(body, k) for k in ("plate", "colour", "vehicleType", "place", "person", "note", "lang", "minutes")}
+    details = {k: getattr(body, k) for k in ("plate", "colour", "vehicleType", "place", "person", "note", "lang", "minutes", "myName", "myPhone")}
     with connect() as db:
         is_new = insert_once(db, "trips", {
             "id": body.id, "device_id": body.deviceId, "mode": body.mode,

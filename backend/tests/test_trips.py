@@ -49,27 +49,47 @@ def test_timer_sends_once_when_time_runs_out(client):
     client.post("/api/trips", json=trip("later", deadline="2999-01-01T00:00:00Z"))
     assert timer.check_due_trips() == 1
     assert timer.check_due_trips() == 0  # never twice
-    assert [m["phone"] for m in sms.sent] == ["0911000001", "0911999999"]  # her contact, then the police
+    assert [m["phone"] for m in sms.sent] == ["0911000001", "0911999999"]  # her contact, then the police (own text)
     assert row("due")["status"] == "alerted" and row("later")["status"] == "active"
     with connect() as db:
         assert db.execute("SELECT source FROM alerts WHERE id = 'trip-due'").fetchone()["source"] == "trip"
 
 
-def test_sms_text_matches_the_app_and_never_names_her(client):
+def test_sms_without_a_name_stays_anonymous(client):
     client.post("/api/trips", json=trip())
     client.post("/api/trips/t1/location", json={"location": {"lat": 9.03, "lng": 38.74}})
     timer.check_due_trips()
+    assert sms.sent[0]["text"] == (
+        "Mela safety check: someone who chose you as a trusted contact did not check in by 10:30 as planned. "
+        "They were in this vehicle: Taxi, plate 3-A12345, white. Last known place: osm.org/?mlat=9.03000&mlon=38.74000. "
+        "Please check that they are OK. "
+        "If you can't reach them and think they may not be safe, call the police on 991.")
+    assert "Hana" not in sms.sent[0]["text"]  # a contact's name is never in it; 07:30Z is 10:30 in Addis
+
+
+def test_sms_with_her_name_and_phone(client):
+    client.post("/api/trips", json=trip(myName="Selam", myPhone="0911223344"))
+    timer.check_due_trips()
     text = sms.sent[0]["text"]
-    assert text == ("Mela safety alert: your contact did not check in by 10:30. She was in a Taxi, plate 3-A12345, white. "
-                    "Last known place: osm.org/?mlat=9.03000&mlon=38.74000. Please call her, or the police on 991.")
-    assert "Hana" not in text  # 07:30Z is 10:30 in Addis Ababa; the newest place is used
+    assert text.startswith("Mela safety check: Selam did not check in by 10:30 as planned. She was in this vehicle")
+    assert "call her on 0911223344 or reach her another way." in text
+    assert text.endswith("(Selam chose you as a trusted contact in Mela, a safety app.)")
+
+
+def test_police_get_their_own_text(client):
+    client.post("/api/trips", json=trip(myName="Selam", myPhone="0911223344"))
+    timer.check_due_trips()
+    police = sms.sent[1]
+    assert police["phone"] == "0911999999"
+    assert police["text"].startswith("የመላ ማሳወቂያ ለፖሊስ፦ Selam") and "ስልኳ፦ 0911223344።" in police["text"]
+    assert "trusted contact" not in police["text"]
 
 
 def test_sms_in_her_language_for_a_place(client):
     client.post("/api/trips", json=trip(mode="place", place="Piassa", person="Abel", lang="am", location=None))
     timer.check_due_trips()
     text = sms.sent[0]["text"]
-    assert text.startswith("የመላ የደህንነት ማንቂያ") and "በPiassa፣ ከAbel ጋር" in text and "አይታወቅም" in text
+    assert text.startswith("የመላ የደህንነት ማሳወቂያ") and "በPiassa፣ ከAbel ጋር" in text and "አይታወቅም" in text
 
 
 def test_extend_sets_the_new_time_and_is_safe_twice(client):
@@ -93,7 +113,7 @@ def test_cancel_stops_the_alert(client):
 def test_emergency_pin_cancel_alerts_now(client):
     client.post("/api/trips", json=trip(deadline="2999-01-01T00:00:00Z"))
     client.post("/api/trips/t1/cancel", json={"duress": True, "location": {"lat": 9.05, "lng": 38.76}})
-    assert len(sms.sent) == 2 and "mlat=9.05000" in sms.sent[0]["text"]
+    assert len(sms.sent) == 2 and "mlat=9.05000" in sms.sent[0]["text"] and "mlat=9.05000" in sms.sent[1]["text"]
     assert row("t1")["status"] == "alerted"
     client.post("/api/trips/t1/cancel", json={"duress": True})  # resent: no second SMS
     assert len(sms.sent) == 2

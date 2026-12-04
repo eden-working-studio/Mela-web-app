@@ -157,16 +157,22 @@ to **every contact and to the police alert number**, and mark the trip `alerted`
 | `POST /api/trips/{id}/location` | `{ "location": {…} }` | keep as "last known place" (sent about every 2 minutes) |
 | `POST /api/trips/{id}/cancel` | `{ "duress": false, "location": {…}, "at": "…" }` | `duress: false` → stop the timer, no SMS. **`duress: true`** (she typed the emergency PIN) → send the SMS **now** |
 
-**The SMS** (the app shows her this exact preview, see `smsText()` in `frontend/src/vault/SafeTrip.jsx`):
+**The SMS** (built in `backend/app/checkin.py`; the app shows her the contacts' version as a preview).
+Her contacts may never have heard of Mela, so it says who it is about (only if she gave a name), asks them
+to **check on her first**, and to call the police only if they can't reach her and worry:
 
 ```
-Mela safety alert: your contact did not check in by 10:30. She was in a Taxi, plate 3-A12345, white.
-Last known place: osm.org/?mlat=9.01080&mlon=38.76130. Please call her, or the police on 991.
+Mela safety check: Selam did not check in by 12:12 as planned. She was in this vehicle: Taxi, plate AA-3-B777, red.
+Last known place: osm.org/?mlat=8.98171&mlon=38.88251. Please check that she is OK: call her on 0911223344 or reach
+her another way. If you can't reach her and think she may not be safe, call the police on 991.
+(Selam chose you as a trusted contact in Mela, a safety app.)
 ```
 
-Never put her name in it. Use the **last location** received (from `/location`), else the start location.
-Write the time in **Ethiopian local time** (`Africa/Addis_Ababa`, UTC+3): `deadlineAt` is UTC, so
-10:30 in Addis is `07:30Z`. Use the trip's `lang` for the text (English if unknown).
+- `myName` and `myPhone` in `POST /api/trips` are **optional**. With no name the text says "someone who chose you
+  as a trusted contact" and "they". Long values are cut (40 / 20 characters), never refused.
+- The **police** get their own text ("Mela alert for the police: Selam … may not be safe", her phone if given,
+  "her trusted contacts got an alert too"), in `POLICE_SMS_LANG` (Amharic by default).
+- Contacts get it in the trip's `lang`. Time is Addis Ababa time (UTC+3). Last place = the newest `/location`.
 
 Extend, location and cancel have no `id` in the body, so they must be safe to receive twice: extend sets
 an absolute time, location keeps the last one, a second cancel changes nothing. An extend or location for

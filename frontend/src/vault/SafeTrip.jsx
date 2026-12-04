@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip, tripDuressAlert } from '../lib/trips.js';
+import { getContacts, saveContacts, getMe, saveMe, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip, tripDuressAlert } from '../lib/trips.js';
 import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import { POLICE } from '../lib/numbers.js';
@@ -19,11 +19,13 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
   // Emergency-PIN Mela: the trip lives in memory only, but must survive a tab switch like a real one.
   const setTrip = (t) => { if (decoy) decoyTrip = t; setTripState(t); };
   const [contacts, setContacts] = useState([]);
+  const [me, setMe] = useState({ myName: '', myPhone: '' }); // optional, for the SMS only
 
   useEffect(() => {
     if (!cryptoKey) return;
     getTrip(cryptoKey).then(setTrip);
     getContacts(cryptoKey).then(setContacts);
+    getMe(cryptoKey).then(setMe);
   }, [cryptoKey]);
 
   async function updateContacts(list) {
@@ -59,7 +61,12 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
       />
     );
   }
-  return <TripForm s={s} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash} />;
+  return (
+    <TripForm
+      s={s} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash}
+      me={me} onMe={async (m) => { setMe(m); if (cryptoKey) await saveMe(cryptoKey, m); }}
+    />
+  );
 }
 
 // Custom time: up to 3 days in hours, or up to 14 days (a long trip, a stay somewhere).
@@ -68,7 +75,7 @@ const CUSTOM_MAX = { minutes: 59, hours: 72, days: 14 };
 const UNITS = import.meta.env.DEV ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
 const UNIT_MIN = { minutes: 1, hours: 60, days: 24 * 60 };
 
-function TripForm({ s, contacts, onContacts, onStart, flash }) {
+function TripForm({ s, contacts, onContacts, onStart, flash, me, onMe }) {
   const [mode, setMode] = useState('car');
   const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: '', person: '', note: '' });
   const [chosen, setChosen] = useState(() => contacts.map((c) => c.phone)); // contact phones
@@ -112,6 +119,9 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
       if (!selected.some((c) => c.phone === added.phone)) selected = [...selected, added];
     }
     if (selected.length === 0) return setError(s.needContact);
+    const myPhone = cleanPhone(me.myPhone || '');
+    if (myPhone && !PHONE_RE.test(myPhone)) return setError(s.checkPhone);
+    const mine = { myName: (me.myName || '').trim(), myPhone };
     let mins = minutes;
     if (minutes === 'custom') {
       const n = Number(customN);
@@ -125,7 +135,8 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
     if (starting) return undefined;
     setStarting(true);
     try {
-      await onStart({ ...details, contacts: selected, minutes: mins });
+      await onMe(mine); // remember for next time
+      await onStart({ ...details, ...mine, contacts: selected, minutes: mins });
     } finally {
       setStarting(false);
     }
@@ -228,6 +239,16 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
                 </button>
               </div>
             )}
+          </fieldset>
+
+          {/* Optional: so her contacts know the SMS is about her. Empty = the SMS stays unnamed. */}
+          <fieldset className="card">
+            <legend className="ci-legend"><Icon name="user" size={20} /> {s.ciMe}</legend>
+            <p className="hint">{s.myHint}</p>
+            <div className="two">
+              <label htmlFor="myname">{s.myName}<input id="myname" autoComplete="off" maxLength={40} value={me.myName} onChange={(e) => onMe({ ...me, myName: e.target.value })} /></label>
+              <label htmlFor="myphone">{s.myPhone}<input id="myphone" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={me.myPhone} onChange={(e) => onMe({ ...me, myPhone: e.target.value })} /></label>
+            </div>
           </fieldset>
 
           <fieldset className="card">
@@ -374,10 +395,22 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
 // The SMS Mela's server sends if she does not check in in time (shown to her as a preview).
 // It never names her: her contacts know who she is, and anyone else reading it learns little.
 function smsText(s, trip) {
-  const time = new Date(trip.deadlineAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // Same text as the server sends (backend/app/checkin.py). Contacts may never have heard of Mela,
+  // so it says who (if she gave a name), asks them to check on her first, and the police only if they worry.
+  const time = new Date(trip.deadlineAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' });
   const details = trip.mode === 'car'
-    ? s.detailsCar.replace('{type}', s[trip.vehicleType] || '').replace('{plate}', trip.plate || '').replace('{colour}', trip.colour ? `, ${trip.colour}` : '')
+    ? s.detailsCar.replace('{type}', s[trip.vehicleType] || s.vtOther).replace('{plate}', (trip.plate || '').trim()).replace('{colour}', trip.colour ? `${s.listSep}${trip.colour}` : '')
     : s.detailsPlace.replace('{place}', trip.place || '').replace('{person}', trip.person ? s.withPerson.replace('{person}', trip.person) : '');
   const where = trip.location ? `osm.org/?mlat=${trip.location.lat.toFixed(5)}&mlon=${trip.location.lng.toFixed(5)}` : s.whereUnknown;
-  return s.smsText.replace('{time}', time).replace('{details}', details).replace('{where}', where).replace('{police}', POLICE);
+  const name = (trip.myName || '').trim().slice(0, 40);
+  const phone = (trip.myPhone || '').trim().slice(0, 20);
+  const anon = name ? '' : 'Anon';
+  return [
+    s[`smsHead${anon}`].replace('{name}', name).replace('{time}', time),
+    s[`smsWas${anon}`].replace('{details}', details),
+    s.smsWhere.replace('{where}', where),
+    s[`smsCall${anon}`].replace('{phone}', phone ? s.smsPhoneOn.replace('{phone}', phone) : ''),
+    s[`smsPoliceIf${anon}`].replace('{police}', POLICE),
+    name ? s.smsTail.replace('{name}', name) : '',
+  ].filter(Boolean).join(' ');
 }
