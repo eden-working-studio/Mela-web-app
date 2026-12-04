@@ -210,6 +210,29 @@ Staff log in; she never does. Suggested endpoints (the dashboard pages are a fro
 Rules: passwords hashed (`bcrypt`), token on every staff request, **EWLA staff see only EWLA reports**,
 police see only police reports and alerts, and every view/download is written to an **audit log**.
 
+#### Staff security (ready for Tsio)
+
+Turkeet owns `backend/app/security.py`. The login route and the dashboard pages stay in
+`app/routers/staff.py` (Tsio). She never logs in. Call these functions; do not reimplement them.
+
+| Function | What to do |
+|----------|------------|
+| `hash_password(password)` | Store the returned bcrypt string in `staff.password_hash`. The password itself is never stored. |
+| `check_password(password, password_hash)` | On login. If the username does not exist, pass `None` as the hash. It still returns `False`, and it is not faster than a wrong password. |
+| `make_token(staff_id, partner)` | After the password matches. `partner` is `ewla`, `police`, or `line`. Answer `{"token": "<that string>"}`. The token holds the staff id, the partner, and a 12-hour expiry. It holds nothing about her case. If `SECRET_KEY` is empty this raises **503** and staff login does not start. |
+| `staff = Depends(require_staff("ewla"))` | On every staff route. Reads `Authorization: Bearer <token>`. Returns `{"id", "partner"}`. **401** if the token is missing, bad, or expired. **403** if it is a real token for the wrong partner. |
+| `audit(staff_id, action, target_id)` | On every view and every download. One row: who, a short action (`view_report`, `download_file`), the id, the time. Do not pass her description, phone number, or the file. |
+
+Use `staff["partner"]` from `require_staff` for every list and download. Do not trust `?receiver=`.
+An EWLA token that asks for police reports is refused. A file download must also check that this
+partner is one of that report's receivers. `require_staff` cannot know that by itself.
+
+Put a long random `SECRET_KEY` in `backend/.env` (see `.env.example`). Never commit it.
+
+Request limits are already installed in `app/main.py`: login is 10 POSTs a minute per address,
+any other `POST /api` is 60 a minute (an SOS stays open), a JSON body is at most 1 MB, and a file
+or a 731 recording is at most 32 MB.
+
 ### 3.7 Later: places and routes (privacy)
 
 Today Navigate calls OpenStreetMap's public servers directly (`frontend/src/route/routing.js`).
