@@ -1,11 +1,32 @@
 """Sending SMS. Everyone calls send_sms(); only SMS_MODE decides what really happens.
 
 - SMS_MODE=console (default): prints the SMS in the terminal and keeps it in `sent`, for tests.
-- SMS_MODE=gateway: really sends it. Not built yet; the team picks the service (docs/BACKEND.md §4.2).
+- SMS_MODE=gateway: really sends it through "SMS Gateway for Android" (free, open source:
+  github.com/capcom6/android-sms-gateway) running on a phone with an Ethio telecom or Safaricom SIM.
+  The SMS comes from that phone's number. Set SMS_GATEWAY_URL / _USER / _PASSWORD in backend/.env
+  (see docs/BACKEND.md §4.3).
 """
+import re
+
+import httpx
+
 from app.config import settings
 
 sent: list[dict] = []  # console mode only: what would have been sent (tests check this)
+
+
+def to_e164(phone: str) -> str:
+    """Ethiopian numbers the way she types them → international: 0911223344 → +251911223344."""
+    p = re.sub(r"[\s\-()]", "", phone)
+    if p.startswith("+"):
+        return p
+    if p.startswith("00"):
+        return "+" + p[2:]
+    if p.startswith("251"):
+        return "+" + p
+    if p.startswith("0"):
+        return "+251" + p[1:]
+    return "+251" + p  # 911223344
 
 
 def send_sms(phone: str, text: str) -> bool:
@@ -14,6 +35,26 @@ def send_sms(phone: str, text: str) -> bool:
         print(f"[SMS console] to {phone}: {text}", flush=True)  # flush: shows at once, even in a log file
         return True
     if settings.sms_mode == "gateway":
-        # TODO(team): the real SMS service. Never log the phone number or the text here.
-        raise NotImplementedError("SMS gateway not chosen yet: see docs/BACKEND.md §4.2")
+        if not settings.sms_gateway_url:
+            raise RuntimeError("SMS_MODE=gateway but SMS_GATEWAY_URL is empty (backend/.env)")
+        res = httpx.post(
+            settings.sms_gateway_url,
+            json={"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]},
+            auth=(settings.sms_gateway_user, settings.sms_gateway_password),
+            timeout=15,
+        )
+        res.raise_for_status()  # not 2xx → error → the Check-in alert is retried 30 s later
+        print("[SMS gateway] sent 1 SMS", flush=True)  # never the number or the text
+        return True
     raise ValueError(f"Unknown SMS_MODE: {settings.sms_mode!r} (use console or gateway)")
+
+
+if __name__ == "__main__":
+    # Try the setup with one SMS:  .venv/bin/python -m app.sms 0911223344
+    import sys
+
+    number = sys.argv[1] if len(sys.argv) > 1 else ""
+    if not number:
+        sys.exit("Usage: .venv/bin/python -m app.sms <phone number>")
+    send_sms(number, "Mela test: if you can read this, Mela can send SMS.")
+    print(f"Done (SMS_MODE={settings.sms_mode}).")

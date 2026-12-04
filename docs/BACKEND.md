@@ -255,6 +255,30 @@ Check these with your team and mentors; prices and Ethiopian support change, so 
 For the 731 demo, the same Android phone can **auto-answer and record** calls to its number, then
 upload the recording to `POST /api/voice/recording`.
 
+### 4.3 Real SMS for the demo: an Android phone as the sender (built)
+
+`SMS_MODE=gateway` sends through **SMS Gateway for Android**, a free, open-source app
+(github.com/capcom6/android-sms-gateway). The SMS comes from that phone's SIM number, normal SMS price.
+
+1. On a spare Android phone with a SIM and some airtime: install the APK from
+   https://github.com/capcom6/android-sms-gateway/releases (allow "install unknown apps").
+2. In the app, turn on **Local Server**, tap **Start Service**. It shows the phone's IP and a username/password.
+   The laptop must be on the **same Wi-Fi**. (Different networks: use the app's **Cloud Server** mode and
+   `https://api.sms-gate.app/3rdparty/v1/messages` instead.)
+3. In `backend/.env`:
+   ```
+   SMS_MODE=gateway
+   SMS_GATEWAY_URL=http://<phone IP>:8080/message
+   SMS_GATEWAY_USER=<from the app>
+   SMS_GATEWAY_PASSWORD=<from the app>
+   POLICE_ALERT_PHONE=<your own number for the demo, NOT the real police>
+   ```
+4. Restart the server, then test one SMS: `.venv/bin/python -m app.sms 09XXXXXXXX`
+5. Demo: start a 1-minute Check-in (Minutes unit in `npm run dev`), let it run out → real SMS arrive.
+
+Numbers can be typed as `09…`, `07…`, `+251…`; they are sent as `+251…`. Keep the phone charged and the app open.
+If sending fails, the Check-in alert is retried every 30 seconds, so nothing is lost.
+
 ---
 
 ## 5. Data (tables)
