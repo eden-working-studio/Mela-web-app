@@ -2,11 +2,12 @@
 // A report is saved ENCRYPTED in the vault first, then sent when there is internet.
 // Because it is encrypted with her PIN, it can only be sent while Mela is open: waiting reports
 // go out when she unlocks Mela, when the internet comes back, and from the Report tab.
-// TODO(backend step): upload the evidence files themselves with resumable uploads (FR-3.6).
-// Until then only the file details (type, time, place, seal) are sent; the files stay on the phone.
+// Selected evidence bytes are uploaded only after metadata is accepted. Each item remains encrypted
+// in the phone vault; the server stores a separate submitted copy for the selected recipients.
 import { getSecure, setSecure } from './secure.js';
 import { postJson } from './api.js';
 import { deviceId } from './device.js';
+import { loadAll, verify } from './evidence.js';
 
 export const listReports = (key) => getSecure(key, 'reports', []);
 
@@ -30,7 +31,8 @@ export async function createReport(key, { receivers, description, items, contact
     createdAt: new Date().toISOString(),
     receivers, // ['ewla'] | ['police'] | ['ewla', 'police']
     description,
-    // Only the evidence she ticked. Metadata now; files are uploaded in the backend step.
+    // Keep only metadata in the report record. File bytes stay in their encrypted evidence rows
+    // until the survivor explicitly selected the item for this report.
     items: items.map(({ blob, ...meta }) => meta),
     contact, // { method: 'call'|'sms'|'visit'|'app', phone, safeTime, visitDate, codeWord }
     status: 'waiting', // waiting → sent
@@ -55,7 +57,7 @@ export function flushReports(key) {
 
 async function doFlush(key) {
   const reports = await listReports(key);
-  const todo = reports.filter((r) => r.status === 'waiting' || r.contactPending);
+  const todo = reports.filter((r) => r.status === 'waiting' || r.status === 'uploading' || r.contactPending || r.filesPending);
   if (!navigator.onLine || !todo.length) return reports;
   const device = await deviceId();
   const done = new Map(); // id → changes to apply
@@ -64,14 +66,34 @@ async function doFlush(key) {
       if (r.status === 'waiting') {
         const { contactPending, ...body } = r;
         const res = await postJson('/api/reports', { ...body, deviceId: device });
-        // The contact went with the report, so it is not pending any more.
-        done.set(r.id, { status: 'sent', sentAt: new Date().toISOString(), caseCode: res.caseCode || null, contactPending: false });
-      } else {
+        // Save server acceptance before attempting large uploads. This makes a retry resume at
+        // the file phase instead of creating a second report when a weak connection drops.
+        Object.assign(r, { status: 'uploading', caseCode: res.caseCode || null, filesPending: true, contactPending: false });
+        await change(key, (list) => { const saved = list.find((x) => x.id === r.id); if (saved) Object.assign(saved, r); });
+      }
+      if (r.filesPending) {
+        const localItems = await loadAll(key);
+        for (const meta of r.items || []) {
+          const item = localItems.find((x) => x.id === meta.id);
+          if (!item || !(await verify(item))) throw new Error('Selected evidence is unavailable or changed');
+          const bytes = item.blob ? await item.blob.arrayBuffer() : new TextEncoder().encode(item.note || '').buffer;
+          const response = await fetch(`/api/reports/${encodeURIComponent(r.id)}/files/${encodeURIComponent(item.id)}`, {
+            method: 'POST', headers: { 'Content-Type': item.mime || 'application/octet-stream' },
+            body: bytes, cache: 'no-store',
+          });
+          if (!response.ok) throw new Error(`Evidence upload failed: ${response.status}`);
+        }
+        // Only now is the complete report (metadata and every selected file) accepted. Until
+        // this point the UI continues to show an on-phone/pending state, never a false success.
+        done.set(r.id, { status: 'sent', sentAt: new Date().toISOString(), filesPending: false, contactPending: false });
+      }
+      if (r.contactPending) {
         await postJson(`/api/reports/${r.id}/contact`, { contact: r.contact });
         done.set(r.id, { contactPending: false });
       }
     } catch {
-      break; // no connection or server not ready: try again later
+      // Keep this report queued and continue: one failed upload must not block other reports.
+      continue;
     }
   }
   if (!done.size) return reports;
@@ -81,7 +103,8 @@ async function doFlush(key) {
 }
 
 export function withdrawReport(key, id) {
-  // TODO(backend step): tell the partner and delete the server copy (FR-3.8).
+  // This currently removes the private local history only. Server-side withdrawal needs a
+  // separately designed API because deleting a submitted legal record may have consequences.
   return change(key, (reports) => {
     const i = reports.findIndex((r) => r.id === id);
     if (i >= 0) reports.splice(i, 1);
@@ -95,7 +118,7 @@ export async function updateReportContact(key, id, contact) {
     const r = reports.find((x) => x.id === id);
     if (!r) return;
     r.contact = contact;
-    if (r.status === 'sent') r.contactPending = true;
+    if (r.status !== 'waiting') r.contactPending = true;
   });
   return flushReports(key);
 }

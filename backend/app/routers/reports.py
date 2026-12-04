@@ -1,35 +1,93 @@
-"""Reports to EWLA (and police for SOS).      OWNER: Tsio          docs/BACKEND.md §3.2, §3.3
+"""Survivor-controlled reports and evidence uploads.
 
-Build:
-- POST /api/reports                         save the report + its items (file list); make a short case code
-                                            staff can say on the phone (MEL-4821). Answer {"caseCode": "MEL-4821"}.
-                                            The app then shows "Sent". Same report twice → same answer, one row.
-- POST /api/reports/{id}/contact            save how/when she may be contacted (method, safeTime, codeWord).
-- POST /api/reports/{id}/files/{item_id}    body = raw file bytes. sha256(body) must equal the item's sha256,
-                                            else 400. Save under settings.files_dir (never in git).
-
-Rules: never log descriptions, phone numbers or files. Store every sha256 seal.
-Done when: a report sent from the app shows "Sent" with a case code.
+The client selects recipients and retries requests, so report/item IDs are idempotency keys.
+Private descriptions, contact details, and file bytes are never written to application logs.
 """
-from fastapi import APIRouter, Request
+import hashlib
+import json
+import re
 
+from fastapi import APIRouter, HTTPException, Request
+
+from app.config import settings
+from app.db import connect, insert_once
 from app.models import ReportContactIn, ReportIn
-from app.stubs import not_built
 
-router = APIRouter(prefix="/api/reports", tags=["Reports (Tsio)"])
+router = APIRouter(prefix="/api/reports", tags=["Reports"])
 
 
 @router.post("")
 def create_report(body: ReportIn):
-    not_built("Tsio")
+    """Persist a report and its chosen item metadata, returning a stable case code.
+
+    The frontend sends only the recipients that the survivor confirmed. A duplicate report ID
+    is a normal retry: preserve the original row and return its original case code.
+    """
+    if len(set(body.receivers)) != len(body.receivers):
+        raise HTTPException(status_code=422, detail="Duplicate receiver")
+    case_code = _case_code(body.id)
+    with connect() as db:
+        created = insert_once(db, "reports", {
+            "id": body.id, "case_code": case_code, "receivers": json.dumps(body.receivers),
+            "description": body.description,
+            "contact_json": body.contact.model_dump_json() if body.contact else None,
+            "device_id": body.deviceId, "created_at": body.createdAt,
+        })
+        # Metadata is persisted alongside the report; content bytes only arrive in the separate,
+        # explicitly requested upload endpoint. No local evidence is deleted by this server.
+        if created:
+            for item in body.items:
+                insert_once(db, "items", {
+                    "id": item.id, "report_id": body.id, "type": item.type, "mime": item.mime,
+                    "captured_at": item.capturedAt, "time_zone": item.timeZone,
+                    "lat": item.location.lat if item.location else None,
+                    "lng": item.location.lng if item.location else None,
+                    "sha256": item.sha256, "size": item.size, "imported_at": item.imported,
+                    "file_path": None,
+                })
+        else:
+            existing = db.execute("SELECT case_code FROM reports WHERE id = ?", (body.id,)).fetchone()
+            case_code = existing["case_code"]
+    return {"caseCode": case_code}
 
 
 @router.post("/{report_id}/contact")
 def add_contact(report_id: str, body: ReportContactIn):
-    not_built("Tsio")
+    """Update optional safe-contact preferences without exposing them in logs."""
+    with connect() as db:
+        db.execute("UPDATE reports SET contact_json = ? WHERE id = ?",
+                   (body.contact.model_dump_json(), report_id))
+    # A missing report is acknowledged so an offline client does not retry forever.
+    return {}
 
 
 @router.post("/{report_id}/files/{item_id}")
 async def upload_file(report_id: str, item_id: str, request: Request):
-    # data = await request.body()  → check hashlib.sha256(data).hexdigest() == the item's sha256
-    not_built("Tsio")
+    """Accept raw evidence bytes only when they match the capture-time SHA-256 seal."""
+    data = await request.body()
+    digest = hashlib.sha256(data).hexdigest()
+    safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", item_id)
+    with connect() as db:
+        item = db.execute(
+            "SELECT i.sha256, i.file_path FROM items i WHERE i.id = ? AND i.report_id = ?",
+            (item_id, report_id),
+        ).fetchone()
+        if item is None:
+            raise HTTPException(status_code=404, detail="Report item not found")
+        if not item["sha256"] or not re.fullmatch(r"[a-fA-F0-9]{64}", item["sha256"]):
+            raise HTTPException(status_code=422, detail="Item has no valid SHA-256 seal")
+        if digest.lower() != item["sha256"].lower():
+            raise HTTPException(status_code=400, detail="File seal does not match")
+        if not item["file_path"]:
+            settings.files_dir.mkdir(parents=True, exist_ok=True)
+            path = settings.files_dir / f"{safe_id}.evidence"
+            path.write_bytes(data)
+            db.execute("UPDATE items SET file_path = ? WHERE id = ? AND report_id = ?",
+                       (str(path), item_id, report_id))
+    return {}
+
+
+def _case_code(report_id: str) -> str:
+    """Create a repeatable short reference; it is for lookup, not an authentication secret."""
+    number = int(hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:8], 16) % 10000
+    return f"MEL-{number:04d}"

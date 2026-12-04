@@ -150,9 +150,14 @@ All requests are `POST` with JSON. The exact fields are in [BACKEND.md §3](BACK
 | `/api/trips/{id}/location` | Every ~2 minutes during a trip | `lib/trips.js` |
 | `/api/trips/{id}/cancel` | She checks in (`duress: true` if the emergency PIN was used) | `lib/trips.js` |
 
-Not connected yet on the phone side:
-- **File upload** with reports (`/api/reports/{id}/files/{itemId}`, BACKEND §3.3). Files stay on the phone for now.
-- **Withdraw** a report is only on the phone for now.
+Reporting behavior:
+- The survivor chooses recipients. EWLA is selected by default; police requires a separate confirmation.
+- Report metadata is saved encrypted on the phone first. Only evidence explicitly selected for a report
+  is uploaded, and the app verifies its SHA-256 immediately before sending.
+- The report stays pending until metadata and every selected file have been accepted by the server.
+  Failed parts retry when Mela is open and online. The encrypted local copy remains in the vault.
+- **Withdraw** currently removes the report from the local list only; it does not delete the server copy.
+- **Places and routes through our own server** instead of OpenStreetMap directly remain future work (BACKEND §3.7).
 - **Places and routes through our own server** instead of OpenStreetMap directly (BACKEND §3.7).
 
 Rule for the back end: answer **2xx only after the data is safely saved**, and accept the

@@ -29,7 +29,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 | Part | State |
 |------|-------|
 | Front end (React web app) | **Done.** Works offline, installable, 4 languages |
-| Back end (FastAPI server) | **Skeleton ready, parts being built.** Start with [backend/README.md](backend/README.md); plan in [docs/BACKEND.md](docs/BACKEND.md). Until a part is built, reports stay "Saved on this phone" and Check-in says it can't reach Mela's server |
+| Back end (FastAPI server) | **Partly built.** Check-in and report metadata/file upload endpoints exist; alerts, staff dashboards and other routes remain in progress. Start with [backend/README.md](backend/README.md); plan in [docs/BACKEND.md](docs/BACKEND.md). |
 | 731 silent line | Shown as "Coming soon" (not dialled) until it exists: needs a phone line (demo SIM) and later an Ethio telecom short code. Turn it on with `SHORT_CODE_LIVE` in `frontend/src/lib/numbers.js` |
 | Partner dashboards (EWLA, police) | To build, with the back end |
 | Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
@@ -58,7 +58,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 |--------------|-----------------|
 | **Home** | Save evidence (photo, video, voice, note, or from the gallery). Each file gets the time, place and a SHA-256 seal. **SOS**: hold 3 s → back to the calculator, sends a silent alert with her location to police and EWLA, records 3 minutes of sound and sends a report (the recording stays on the phone until file upload is built) |
 | **My files** (on Home) | See, open and delete saved evidence (PIN needed) |
-| **Report** | Send a description and the details of chosen files to **EWLA** (free legal aid); the files themselves go once file upload is built. Optional: how and when EWLA may contact her safely. *My reports* shows each one: "Saved on this phone" or "Sent" |
+| **Report** | Choose EWLA and optionally police (a separate confirmation is required for police), then send a description and selected evidence. Uploads are hash-checked; an encrypted copy remains in the phone vault. Optional safe-contact details can be added after sending. *My reports* shows the status and case code. |
 | **Check-in** | Tell Mela where she is going (a taxi/ride, or a place/person) and for how long. If she doesn't check in on time, her contacts and the police get an SMS with her last place |
 | **Navigate** | Compare walking routes and see which is safer at that time, and why. Turn-by-turn directions (demo area; safety data is invented) |
 | **Help** | **731** (call without speaking, coming soon), GBV line 7711, EWLA, police 991, her contacts. "Where to get help": real nearby hospitals, health centres and police stations with distance and phone, and what to do in the first 72 hours |
@@ -162,8 +162,9 @@ netlify.toml           How Netlify builds and serves the live app
     blocks the others.
   - Reports and a new Check-in are stored **encrypted**, so they can only be sent while Mela is open:
     on unlock, when the internet returns, and from their tab.
-- The app already calls: `POST /api/alerts`, `/api/alerts/cancel`, `/api/reports`,
-  `/api/reports/{id}/contact`, `/api/trips`, `/api/trips/{id}/extend|location|cancel`.
+- The app calls: `POST /api/alerts`, `/api/alerts/cancel`, `/api/reports`,
+  `/api/reports/{id}/contact`, `/api/reports/{id}/files/{itemId}`, `/api/trips`,
+  `/api/trips/{id}/extend|location|cancel`.
   Exact bodies and answers: [docs/BACKEND.md §3](docs/BACKEND.md#3-endpoints-the-front-end-already-calls).
 
 ---

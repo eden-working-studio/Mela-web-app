@@ -77,7 +77,7 @@ Server: mark the alert *cancelled by her*, keep it in the list (greyed out), and
 
 > SOS also creates a **report** to `["police","ewla"]` with the 3-minute recording (see 3.2).
 
-### 3.2 Reports to EWLA
+### 3.2 Survivor-controlled reports
 
 **`POST /api/reports`**
 
@@ -85,7 +85,7 @@ Server: mark the alert *cancelled by her*, keep it in the list (greyed out), and
 {
   "id": "a41e…",
   "createdAt": "2026-12-05T09:40:00Z",
-  "receivers": ["ewla"],               // documents: ["ewla"]; SOS: ["police","ewla"]
+  "receivers": ["ewla"],               // only recipients chosen and confirmed by the survivor
   "description": "He threatened me again…",   // may be ""
   "items": [                           // metadata of attached files (the files themselves: 3.3)
     { "id": "c7…", "type": "photo", "mime": "image/jpeg", "note": "",
@@ -100,8 +100,9 @@ Server: mark the alert *cancelled by her*, keep it in the list (greyed out), and
 }
 ```
 
-Server: save it, give it a short **case code** that staff can say on the phone (e.g. `MEL-4821`),
-and show it in the EWLA dashboard (and the police one if `"police"` is in `receivers`).
+The app defaults an ordinary report to EWLA. Police is optional and requires separate explicit
+confirmation in the app before `police` appears in `receivers`. The server saves the report and gives
+it a short case code (e.g. `MEL-4821`); dashboards must show it only to selected partners.
 Answer: `{ "caseCode": "MEL-4821" }`. The app then shows "Sent".
 
 `type` is `photo | audio | video | note`. `sha256` is the seal made on the phone at capture time:
@@ -116,15 +117,17 @@ Answer: `{ "caseCode": "MEL-4821" }`. The app then shows "Sent".
 `method` is `call | sms | visit | app`. `visitDate` is `YYYY-MM-DD` for an in-person appointment.
 Staff must only call in her `safeTime` and must say her `codeWord`, never "EWLA" or "police".
 
-### 3.3 Report files (new: front end still to be connected)
+### 3.3 Report files
 
 The phone keeps the files encrypted. The server needs a way to receive them:
 
 **`POST /api/reports/{id}/files/{itemId}`**: body is the raw file bytes, header `Content-Type` = the item's `mime`.
 Check that `sha256(body)` equals the item's `sha256`; if not, answer `400`. Accept the same file twice.
 
-When this is ready, tell the front-end owner: `frontend/src/lib/reports.js` (the `TODO(backend step)`)
-will upload each attached file after the report is accepted.
+The frontend uploads each selected file after report metadata is accepted, rechecking the local seal
+before sending. Failed uploads remain queued for retry while Mela is unlocked and online. The encrypted
+local evidence remains in the survivor's vault after upload. Current “Withdraw” removes the local list
+only; server-side withdrawal needs an agreed process and API before it can be promised to users.
 
 ### 3.4 Check-in (timer + SMS)
 

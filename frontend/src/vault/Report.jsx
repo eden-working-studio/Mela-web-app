@@ -7,7 +7,8 @@ import Icon from '../ui/Icon.jsx';
 import PinSheet from '../ui/PinSheet.jsx';
 import { EWLA_PHONE, pretty } from '../lib/numbers.js';
 
-// Reports from her documents go to EWLA only (SOS and 731 go to the police AND EWLA).
+// Ordinary reports are private until sent. EWLA is preselected; police always needs an
+// additional, separate confirmation before its recipient is included in the submitted payload.
 const EMPTY = { receivers: ['ewla'], description: '', itemIds: [] };
 const NO_CONTACT = { method: 'app', phone: '', safeTime: 'anytime', visitDate: '', codeWord: '' };
 const METHODS = ['call', 'sms', 'visit'];
@@ -118,6 +119,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const [done, setDone] = useState(null); // { id, sent, to } after sending
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false); // one report per tap, even on slow 2G
+  const [policeConfirmed, setPoliceConfirmed] = useState(false);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -127,6 +129,12 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
     e.preventDefault();
     if (sending) return undefined;
     setError('');
+    // Keep the second consent control as a hard gate. Selecting police alone must never
+    // silently add police to the request, including after an offline retry.
+    if (form.receivers.includes('police') && !policeConfirmed) {
+      setError(s.policeConfirmRequired || 'Confirm separately before sending to police.');
+      return undefined;
+    }
     let id = null;
     let sent = decoy && navigator.onLine; // decoy: looks exactly like a real send
     if (!decoy) {
@@ -146,6 +154,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
     }
     setDone({ id, sent, to: form.receivers.map(receiverName).join(', ') });
     setForm(EMPTY);
+    setPoliceConfirmed(false);
     return undefined;
   }
 
@@ -171,19 +180,22 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
     </>
   );
 
-  // Who gets it: EWLA, with its number, so she knows who and can call them herself.
+  // Recipient choice is visible beside each destination. Police is intentionally opt-in and
+  // requires a separate acknowledgement below; EWLA remains the default recipient.
   const receivers = (
-    <div className="to-ewla">
-      <span className="arch small-arch"><Icon name="scale" size={20} /></span>
-      <span className="row-text">
-        <span>{s.sendTo}</span>
-        <strong>{s.ewla}</strong>
-        <span className="ewla-num">{pretty(EWLA_PHONE)}</span>
-      </span>
-      <a className="call-round" href={`tel:${EWLA_PHONE}`} aria-label={`${s.callBtn} ${pretty(EWLA_PHONE)}`}><Icon name="phone" size={20} /></a>
-    </div>
+    <fieldset className="card recipient-choice">
+      <legend>{s.sendTo}</legend>
+      <label className="to-ewla"><input type="checkbox" checked={form.receivers.includes('ewla')} onChange={() => set({ receivers: toggle(form.receivers, 'ewla') })} />
+        <Icon name="scale" size={20} /><span className="row-text"><strong>{s.ewla}</strong><span className="ewla-num">{pretty(EWLA_PHONE)}</span></span>
+      </label>
+      <label className="to-ewla"><input type="checkbox" checked={form.receivers.includes('police')} onChange={() => { const next = toggle(form.receivers, 'police'); set({ receivers: next }); if (!next.includes('police')) setPoliceConfirmed(false); }} />
+        <Icon name="police" size={20} /><span className="row-text"><strong>{s.policeStation}</strong><span>{s.policeReportNote || 'Only selected if you confirm below.'}</span></span>
+      </label>
+      {form.receivers.includes('police') && <label className="police-consent"><input type="checkbox" checked={policeConfirmed} onChange={(e) => setPoliceConfirmed(e.target.checked)} />{s.policeFinalConfirm || `I confirm that this report and its selected records may be sent to ${s.policeStation}.`}</label>}
+      {form.receivers.length === 0 && <p className="error" role="alert">{s.chooseReceiver}</p>}
+    </fieldset>
   );
-  const goesTo = <p className="to-ewla-note"><Icon name="lock" size={16} /> {s.reportGoesEwla}</p>;
+  const goesTo = <p className="to-ewla-note"><Icon name="lock" size={16} /> {form.receivers.map(receiverName).join(', ') || s.chooseReceiver}</p>;
   const files = (
     <fieldset className={compact ? 'plain' : 'card'}>
       <legend className="ci-legend"><Icon name="records" size={20} /> {s.attach}</legend>
@@ -211,7 +223,7 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const sendBtn = (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary wide-btn with-icon" disabled={sending}><Icon name="send" size={20} /> {sending ? s.sendingReport : s.sendToEwla}</button>
+      <button type="submit" className="primary wide-btn with-icon" disabled={sending || form.receivers.length === 0}><Icon name="send" size={20} /> {sending ? s.sendingReport : (s.sendReport || s.sendToEwla)}</button>
     </>
   );
 
