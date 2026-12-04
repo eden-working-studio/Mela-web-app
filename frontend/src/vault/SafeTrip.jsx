@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip } from '../lib/trips.js';
+import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip, tripDuressAlert } from '../lib/trips.js';
 import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import { POLICE } from '../lib/numbers.js';
@@ -50,7 +50,10 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
       <ActiveTrip
         s={s}
         trip={trip}
-        onExtend={async () => setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30))}
+        onExtend={async (duress) => {
+          if (duress && !decoy) await tripDuressAlert(trip); // looks like +30; the alert goes out now
+          setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30));
+        }}
         onSync={async () => { if (!decoy) { const now = await syncTrip(cryptoKey, trip); setTrip(now ? { ...now } : null); } }}
         onFinish={finish}
       />
@@ -60,7 +63,10 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
 }
 
 // Custom time: up to 3 days in hours, or up to 14 days (a long trip, a stay somewhere).
-const CUSTOM_MAX = { hours: 72, days: 14 };
+const CUSTOM_MAX = { minutes: 59, hours: 72, days: 14 };
+// Minutes only while developing (npm run dev), to test the timer quickly. Not in the real app.
+const UNITS = import.meta.env.DEV ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
+const UNIT_MIN = { minutes: 1, hours: 60, days: 24 * 60 };
 
 function TripForm({ s, contacts, onContacts, onStart, flash }) {
   const [mode, setMode] = useState('car');
@@ -110,7 +116,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
     if (minutes === 'custom') {
       const n = Number(customN);
       if (!Number.isInteger(n) || n < 1 || n > CUSTOM_MAX[customUnit]) return setError(s.needCustom);
-      mins = n * (customUnit === 'days' ? 24 * 60 : 60);
+      mins = n * UNIT_MIN[customUnit];
     }
     setError('');
     const details = mode === 'car'
@@ -249,7 +255,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
                   autoFocus
                 />
                 <div className="segmented" role="group">
-                  {[['hours', s.hoursUnit], ['days', s.daysUnit]].map(([u, label]) => (
+                  {UNITS.map((u) => [u, s[`${u}Unit`]]).map(([u, label]) => (
                     <button key={u} type="button" aria-pressed={customUnit === u} className={customUnit === u ? 'on' : ''} onClick={() => setCustomUnit(u)}>{label}</button>
                   ))}
                 </div>
@@ -267,7 +273,8 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
 
 function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
   const [now, setNow] = useState(Date.now());
-  const [askPin, setAskPin] = useState(false);
+  const [askPin, setAskPin] = useState(null); // null | 'end' | 'extend': both need her PIN
+
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
 
@@ -299,8 +306,13 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
     e.preventDefault();
     const res = await checkPin(pin);
     setPin('');
-    if (res.mode === 'vault') return onFinish('normal');
-    if (res.mode === 'duress') return onFinish('duress'); // looks the same; server alerts at once
+    const extend = askPin === 'extend';
+    if (res.mode === 'vault' || res.mode === 'duress') {
+      setAskPin(null);
+      setError('');
+      // Emergency PIN looks exactly the same on screen; the server alerts at once.
+      return extend ? onExtend(res.mode === 'duress') : onFinish(res.mode === 'duress' ? 'duress' : 'normal');
+    }
     setError(s.wrongPin);
     return undefined;
   }
@@ -338,19 +350,20 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       {askPin ? (
         <form className="form" onSubmit={confirmPin}>
           <label htmlFor="endpin">
-            {s.enterPinToEnd}
+            {askPin === 'extend' ? s.enterPinToExtend : s.enterPinToEnd}
             <input id="endpin" className="pin-input" type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">
-            <button type="button" onClick={() => { setAskPin(false); setError(''); }}>{s.cancel}</button>
-            <button type="submit" className="primary">{s.imSafe}</button>
+            <button type="button" onClick={() => { setAskPin(null); setError(''); }}>{s.cancel}</button>
+            <button type="submit" className="primary">{askPin === 'extend' ? s.addTime : s.imSafe}</button>
           </div>
         </form>
       ) : (
         <div className="row">
-          <button type="button" onClick={onExtend}>{s.addTime}</button>
-          <button type="button" className="primary" onClick={() => setAskPin(true)}>{s.imSafe}</button>
+          {/* +30 needs the PIN too: otherwise anyone holding her phone could keep pushing the alert back. */}
+          <button type="button" onClick={() => setAskPin('extend')}>{s.addTime}</button>
+          <button type="button" className="primary" onClick={() => setAskPin('end')}>{s.imSafe}</button>
         </div>
       )}
     </section>
