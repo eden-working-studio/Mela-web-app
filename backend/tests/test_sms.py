@@ -46,3 +46,19 @@ def test_gateway_can_choose_the_sim(monkeypatch):
     monkeypatch.setattr(sms.httpx, "post", lambda url, **kw: calls.append(kw) or Ok())
     sms.send_sms("0911223344", "hello")
     assert calls[0]["json"]["simNumber"] == 2
+
+
+def test_daily_limit_stops_sending(client, monkeypatch):
+    class Ok:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_mode="gateway", sms_gateway_url="http://phone:8080/message",
+                                                 sms_gateway_sim="", sms_daily_limit=2))
+    monkeypatch.setattr(sms.httpx, "post", lambda url, **kw: Ok())
+    from app.db import connect
+    with connect() as db:
+        db.execute("DELETE FROM sms_count")
+    assert sms.send_sms("0911223344", "1") and sms.send_sms("0911223344", "2")
+    with pytest.raises(sms.DailyLimitReached):
+        sms.send_sms("0911223344", "3")

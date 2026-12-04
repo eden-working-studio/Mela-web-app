@@ -7,10 +7,28 @@
   (see docs/BACKEND.md §4.3).
 """
 import re
+from datetime import datetime, timezone
 
 import httpx
 
 from app.config import settings
+from app.db import connect
+
+
+class DailyLimitReached(RuntimeError):
+    """SMS_DAILY_LIMIT reached: the public demo link can't be used to spend all the airtime."""
+
+
+def _count_one() -> None:
+    """Count one SMS for today, or refuse if today's limit is reached (SMS_DAILY_LIMIT, 0 = none)."""
+    if not settings.sms_daily_limit:
+        return
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with connect() as db:
+        row = db.execute("SELECT sent FROM sms_count WHERE day = ?", (day,)).fetchone()
+        if row and row["sent"] >= settings.sms_daily_limit:
+            raise DailyLimitReached(f"SMS_DAILY_LIMIT ({settings.sms_daily_limit}) reached for {day}")
+        db.execute("INSERT INTO sms_count (day, sent) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET sent = sent + 1", (day,))
 
 sent: list[dict] = []  # console mode only: what would have been sent (tests check this)
 
@@ -37,6 +55,7 @@ def send_sms(phone: str, text: str) -> bool:
     if settings.sms_mode == "gateway":
         if not settings.sms_gateway_url:
             raise RuntimeError("SMS_MODE=gateway but SMS_GATEWAY_URL is empty (backend/.env)")
+        _count_one()
         body = {"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]}
         if settings.sms_gateway_sim:
             body["simNumber"] = int(settings.sms_gateway_sim)  # dual-SIM phone: send with this SIM

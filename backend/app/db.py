@@ -81,6 +81,11 @@ CREATE TABLE IF NOT EXISTS staff (
     partner       TEXT NOT NULL         -- ewla | police | line
 );
 
+CREATE TABLE IF NOT EXISTS sms_count (
+    day   TEXT PRIMARY KEY,                 -- YYYY-MM-DD (UTC): how many SMS went out that day (no numbers, no text)
+    sent  INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS audit (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     staff_id  TEXT,

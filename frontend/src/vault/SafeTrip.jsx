@@ -72,8 +72,10 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
 
 // Custom time: up to 3 days in hours, or up to 14 days (a long trip, a stay somewhere).
 const CUSTOM_MAX = { minutes: 59, hours: 72, days: 14 };
-// Minutes only while developing (npm run dev), to test the timer quickly. Not in the real app.
-const UNITS = import.meta.env.DEV ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
+// Minutes only for testing: while developing (npm run dev) and on the demo site for judges (VITE_DEMO=1
+// in netlify.toml). A real release builds without VITE_DEMO, so she can't set a 1-minute check-in by mistake.
+const TEST_MINUTES = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1';
+const UNITS = TEST_MINUTES ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
 const UNIT_MIN = { minutes: 1, hours: 60, days: 24 * 60 };
 
 function TripForm({ s, contacts, onContacts, onStart, flash, me, onMe }) {

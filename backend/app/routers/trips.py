@@ -36,7 +36,7 @@ def start_trip(body: TripIn):
         is_new = insert_once(db, "trips", {
             "id": body.id, "device_id": body.deviceId, "mode": body.mode,
             "details_json": json.dumps(details, ensure_ascii=False),
-            "contacts_json": json.dumps([c.model_dump() for c in body.contacts], ensure_ascii=False),
+            "contacts_json": json.dumps([c.model_dump() for c in body.contacts[:5]], ensure_ascii=False),  # the app allows 5
             "started_at": _utc(body.startedAt), "deadline_at": _utc(body.deadlineAt),
             # The start place is the "last known place" until a newer one arrives.
             "last_lat": loc.lat if loc else None, "last_lng": loc.lng if loc else None,
