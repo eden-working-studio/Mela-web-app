@@ -3,7 +3,8 @@
 - POST /api/trips                  save a new check-in (status 'active').
 - POST /api/trips/{id}/extend      set deadline_at to the NEW time sent (absolute: safe to receive twice).
 - POST /api/trips/{id}/location    keep her last known place.
-- POST /api/trips/{id}/cancel      duress false → stop, no SMS. duress true (emergency PIN) → SMS now.
+- POST /api/trips/{id}/cancel      duress false → stop, no SMS (after an alert: an all-clear SMS).
+                                   duress true (emergency PIN) → SMS now.
 The timer that sends the SMS when time runs out is in app/timer.py; the SMS itself in app/checkin.py.
 
 Every answer is 200 {} once saved, also for a duplicate, an unknown trip or a trip that already
@@ -13,7 +14,7 @@ import json
 
 from fastapi import APIRouter, HTTPException
 
-from app.checkin import send_trip_alert, to_utc
+from app.checkin import send_all_clear, send_trip_alert, to_utc
 from app.db import connect, insert_once, now
 from app.models import TripCancelIn, TripExtendIn, TripIn, TripLocationIn
 
@@ -70,4 +71,6 @@ def cancel_trip(trip_id: str, body: TripCancelIn):
             send_trip_alert(db, trip_id, body.location.model_dump() if body.location else None)
         else:
             db.execute("UPDATE trips SET status = 'cancelled' WHERE id = ? AND status = 'active'", (trip_id,))
+            # Too late: the alert already went out. Her PIN means she is safe: tell the same people.
+            send_all_clear(db, trip_id)
     return {}

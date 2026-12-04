@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS trips (
     started_at    TEXT,
     deadline_at   TEXT,
     last_lat REAL, last_lng REAL, last_at TEXT,
-    status        TEXT NOT NULL DEFAULT 'active',  -- active | cancelled | alerted
+    status        TEXT NOT NULL DEFAULT 'active',  -- active | cancelled | alerted | safe (checked in after the alert)
     alerted_at    TEXT
 );
 

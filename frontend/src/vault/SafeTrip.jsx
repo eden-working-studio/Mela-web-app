@@ -41,10 +41,11 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
     setTrip(await startTrip(cryptoKey, details, lang));
   }
 
-  async function finish(mode) {
+  // late = after the alert went out: her PIN makes the server send an all-clear SMS.
+  async function finish(mode, late = false) {
     if (!decoy) await endTrip(cryptoKey, trip, { duress: mode === 'duress' });
     setTrip(null);
-    flash(s.tripEnded); // the duress PIN shows exactly the same message
+    flash(late ? s.allClearSent : s.tripEnded); // the emergency PIN shows exactly the same message
   }
 
   if (trip) {
@@ -318,6 +319,9 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
   const total = Math.max(1, end - new Date(trip.startedAt ?? Date.now()).getTime());
   const left = end - now;
   const overdue = left <= 0;
+  // Time ran out and the server had the trip: the alert went out. Then the only action is "I'm safe now".
+  const alerted = overdue && trip.serverOk;
+  const endTime = new Date(trip.deadlineAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const hh = Math.floor(Math.max(left, 0) / 3_600_000);
   const mm = String(Math.floor((Math.max(left, 0) % 3_600_000) / 60_000)).padStart(2, '0');
   const ss = String(Math.floor((Math.max(left, 0) % 60_000) / 1000)).padStart(2, '0');
@@ -332,7 +336,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       setAskPin(null);
       setError('');
       // Emergency PIN looks exactly the same on screen; the server alerts at once.
-      return extend ? onExtend(res.mode === 'duress') : onFinish(res.mode === 'duress' ? 'duress' : 'normal');
+      return extend ? onExtend(res.mode === 'duress') : onFinish(res.mode === 'duress' ? 'duress' : 'normal', alerted);
     }
     setError(s.wrongPin);
     return undefined;
@@ -350,7 +354,7 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
         </div>
       </div>
       {/* Only say "being alerted" when the server really has the trip. */}
-      {overdue && <p className="error">{trip.serverOk ? s.overdue : s.overdueNotSent}</p>}
+      {overdue && <p className="error">{alerted ? s.alertSentAt.replace('{time}', endTime) : s.overdueNotSent}</p>}
       <p className={trip.serverOk ? 'status ok' : 'status error'}>
         <Icon name={trip.serverOk ? 'shield' : 'wait'} size={18} />
         {/* Online but no answer = Mela's server is not reachable (not "no internet"). */}
@@ -378,14 +382,14 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">
             <button type="button" onClick={() => { setAskPin(null); setError(''); }}>{s.cancel}</button>
-            <button type="submit" className="primary">{askPin === 'extend' ? s.addTime : s.imSafe}</button>
+            <button type="submit" className="primary">{askPin === 'extend' ? s.addTime : alerted ? s.imSafeTell : s.imSafe}</button>
           </div>
         </form>
       ) : (
         <div className="row">
           {/* +30 needs the PIN too: otherwise anyone holding her phone could keep pushing the alert back. */}
-          <button type="button" onClick={() => setAskPin('extend')}>{s.addTime}</button>
-          <button type="button" className="primary" onClick={() => setAskPin('end')}>{s.imSafe}</button>
+          {!alerted && <button type="button" onClick={() => setAskPin('extend')}>{s.addTime}</button>}
+          <button type="button" className="primary" onClick={() => setAskPin('end')}>{alerted ? s.imSafeTell : s.imSafe}</button>
         </div>
       )}
     </section>
