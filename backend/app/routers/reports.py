@@ -39,6 +39,8 @@ def create_report(body: ReportIn):
             for item in body.items:
                 insert_once(db, "items", {
                     "id": item.id, "report_id": body.id, "type": item.type, "mime": item.mime,
+                    # Text notes are evidence content too; keep them out of logs just like descriptions.
+                    "note": item.note or "",
                     "captured_at": item.capturedAt, "time_zone": item.timeZone,
                     "lat": item.location.lat if item.location else None,
                     "lng": item.location.lng if item.location else None,
@@ -69,7 +71,7 @@ async def upload_file(report_id: str, item_id: str, request: Request):
     safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", item_id)
     with connect() as db:
         item = db.execute(
-            "SELECT i.sha256, i.file_path FROM items i WHERE i.id = ? AND i.report_id = ?",
+            "SELECT i.sha256, i.file_path, i.size, i.mime FROM items i WHERE i.id = ? AND i.report_id = ?",
             (item_id, report_id),
         ).fetchone()
         if item is None:
@@ -78,6 +80,11 @@ async def upload_file(report_id: str, item_id: str, request: Request):
             raise HTTPException(status_code=422, detail="Item has no valid SHA-256 seal")
         if digest.lower() != item["sha256"].lower():
             raise HTTPException(status_code=400, detail="File seal does not match")
+        if item["size"] is not None and len(data) != item["size"]:
+            raise HTTPException(status_code=400, detail="File size does not match report metadata")
+        supplied_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if item["mime"] and supplied_type and supplied_type != item["mime"].lower():
+            raise HTTPException(status_code=415, detail="File type does not match report metadata")
         if not item["file_path"]:
             settings.files_dir.mkdir(parents=True, exist_ok=True)
             path = settings.files_dir / f"{safe_id}.evidence"

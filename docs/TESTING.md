@@ -27,11 +27,11 @@ Both must pass before you push to `main`. Netlify deploys every push to `main`, 
 
 | File | Checks |
 |------|--------|
-| `src/calculator/calc.test.js` | The calculator gives right answers (+ − × ÷ %, decimals, ±, chained sums, divide by 0 shows Error, backspace), and the sum line above the number, so it passes as a real calculator |
+| `src/calculator/calc.test.js` | The calculator gives right answers (+ âˆ’ Ã— Ã· %, decimals, Â±, chained sums, divide by 0 shows Error, backspace), and the sum line above the number, so it passes as a real calculator |
 | `src/lib/crypto.test.js` | Encryption: the new key layout opens files saved by older versions; a wrapped key opens with the right PIN and is rejected with a wrong one |
 | `src/route/score.test.js` | Safety score: lit, busy streets and police posts score higher; every point comes with a plain reason |
 | `src/route/navigate.test.js` | Turn-by-turn: distances, turn directions, "you arrived", going off the route |
-| `src/guide/answers.test.js` | The guide picks the right answer (for example "delete a photo" → delete, not save) and answers danger words with what to do first |
+| `src/guide/answers.test.js` | The guide picks the right answer (for example "delete a photo" â†’ delete, not save) and answers danger words with what to do first |
 
 The tests use Node's built-in test runner (`node --test`), with no extra library.
 
@@ -61,16 +61,16 @@ test('short distances are shown in metres', () => {
 
 1. Run the app: `cd frontend && npm run dev` (laptop) or `npm run dev:phone` (phone on the same Wi-Fi, open the **https://** address).
 2. Start fresh: in the browser console type `mela.reset()`. This deletes the PIN and every saved file.
-3. Test on a **phone-sized window** (in Chrome: F12 → device toolbar → a phone around 390 px wide) **and** on a full PC window.
+3. Test on a **phone-sized window** (in Chrome: F12 â†’ device toolbar â†’ a phone around 390 px wide) **and** on a full PC window.
 4. Development differences: the 5-wrong-PINs lockout is **off**, and `window.__melaSosMs = 10000` makes the SOS recording 10 seconds long.
 
-Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
+Mark each line âœ… or âŒ. For each âŒ, write a bug (template at the end).
 
 ### A. Calculator and getting in
 
 | # | Do this | Expected |
 |---|---------|----------|
-| A1 | Do sums: `7 × 6 =`, `10 ÷ 4 =`, `5 − 8 =`, `50 %`, `5 ÷ 0 =` | 42, 2.5, -3, 0.5, Error. Looks and works like a normal calculator |
+| A1 | Do sums: `7 Ã— 6 =`, `10 Ã· 4 =`, `5 âˆ’ 8 =`, `50 %`, `5 Ã· 0 =` | 42, 2.5, -3, 0.5, Error. Looks and works like a normal calculator |
 | A2 | Check the browser tab and the installed app name | "Calculator", calculator icon. No "Mela" anywhere |
 | A3 | First time: hold **+** for 1 second, then press **=** | Setup page opens |
 | A4 | Tap **+** three times quickly, then **=** | Same as holding (for touchpads and phones where holding is hard) |
@@ -85,10 +85,10 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 |---|---------|----------|
 | B1 | Tap each language button | The whole page changes language at once |
 | B2 | Type a PIN | Dots fill in; 4 dots are needed, 2 more are optional (dashed) |
-| B3 | Repeat the same PIN | Box turns green, "✓ PINs match" under it |
+| B3 | Repeat the same PIN | Box turns green, "âœ“ PINs match" under it |
 | B4 | Press **Start** with no emergency PIN | Error: choose an emergency PIN too |
 | B5 | Type the same number as the PIN in **Emergency PIN** | Red warning at once: it must be different. Start does not continue |
-| B6 | Type a different emergency PIN | "✓ Different from your PIN" |
+| B6 | Type a different emergency PIN | "âœ“ Different from your PIN" |
 | B7 | Turn the location switch off and on | The switch moves; it's remembered after setup (Settings shows the same) |
 | B8 | Press **Start** | The recovery code page shows 16 digits in 4 groups. No copy button |
 | B9 | Press **I wrote it down** | Mela opens on Home |
@@ -104,14 +104,14 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 | C4 | Close Mela; open with the **old** PIN | Does not open |
 | C5 | Open with the **new** PIN | Opens |
 | C6 | Try to choose the emergency PIN as the new PIN | Error: choose a different PIN |
-| C7 | Settings → make a new recovery code (needs PIN), tap "I wrote it down" | New code shown; after the tap the old code no longer works (before it, the old code still works) |
+| C7 | Settings â†’ make a new recovery code (needs PIN), tap "I wrote it down" | New code shown; after the tap the old code no longer works (before it, the old code still works) |
 | C8 | Set up with a PIN that starts with 0 (for example 0123); open with it | Opens |
 
 ### D. Hiding and locking
 
 | # | Do this | Expected |
 |---|---------|----------|
-| D1 | Tap **✕** at the top | Back to the calculator at once, showing 0 |
+| D1 | Tap **âœ•** at the top | Back to the calculator at once, showing 0 |
 | D2 | Press the phone's **Back** button | Back to the calculator |
 | D3 | Shake the phone hard twice (Android; iPhone asks permission at setup) | Back to the calculator. Walking does not trigger it |
 | D4 | Turn the screen off, then on | Calculator, not Mela |
@@ -126,7 +126,7 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 
 | # | Do this | Expected |
 |---|---------|----------|
-| E1 | Home → **Photo**, take a picture | Saved message; it appears in My files |
+| E1 | Home â†’ **Photo**, take a picture | Saved message; it appears in My files |
 | E2 | **Video**, **Voice**, **Note** | Each one is saved |
 | E3 | **Add from gallery** | A locked copy is saved; the message says the original is still in the gallery and she can delete it there |
 | E4 | Open **My files** | Asks for the PIN, then shows the files with date and time |
@@ -134,17 +134,17 @@ Mark each line ✅ or ❌. For each ❌, write a bug (template at the end).
 | E6 | Delete a file (trash icon + PIN) | Gone. Cannot be brought back |
 | E7 | Location off in Settings, save a photo | Saved without a place |
 
-### F. Report to EWLA
+### F. Reporting and recipient consent
 
 | # | Do this | Expected |
 |---|---------|----------|
-| F1 | Open **Report** | It says clearly that reports go to EWLA only (not the police), with EWLA's address |
-| F2 | Choose files, write what happened, send | Report appears in **My reports** |
-| F3 | Without a server | Status "Saved on this phone" (it will send later) |
-| F4 | **(server)** With the server running | Status "Sent" with a case code. Only the file details are sent for now; the files themselves stay on the phone until file upload (BACKEND §3.3) is built |
-| F7 | Double-tap Send on a slow connection | Only **one** report is created |
+| F1 | Open **Report** | EWLA is selected by default; police is optional and clearly identified |
+| F2 | Select police but leave its separate consent box unchecked, then press Send | The report does not submit and asks for separate confirmation |
+| F3 | Without a server | Status "Saved on this phone"; report and chosen evidence remain encrypted locally |
+| F4 | **(server)** With the server running | Status "Sent" with a case code only after metadata and every chosen file upload |
+| F7 | Double-tap Send on a slow connection | Only **one** report is created; retries reuse the report and item IDs |
 | F5 | After sending, add a way to contact her (call / SMS / visit / app, safe time, code word) | Saved; optional |
-| F6 | Withdraw a report (trash + PIN) | Removed from the list |
+| F6 | Withdraw a report (trash + PIN) | Removed from the local list; the server copy remains |
 
 ### G. SOS
 
@@ -155,9 +155,9 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | G1 | Tap SOS quickly | Nothing (it must be held, so a pocket tap does nothing) |
 | G2 | Hold SOS for 3 seconds | A ring fills, then the **calculator** shows. The microphone is recording (browser mic icon) |
 | G3 | Open Mela during the recording | A banner: recording. Choices: send now, keep recording, don't send (needs PIN) |
-| G4 | Choose **send now** | Recording stops; the mic turns off; message "SOS is on its way…" |
-| G5 | Do it again, choose **don't send** + PIN | Message "SOS cancelled…"; the recording is in My files, not sent |
-| G6 | Let it run to the end | Recording saved in My files; the report is sent (or waits without a server). The recording itself stays on the phone until file upload is built |
+| G4 | Choose **send now** | Recording stops; the mic turns off; message "SOS is on its wayâ€¦" |
+| G5 | Do it again, choose **don't send** + PIN | Message "SOS cancelledâ€¦"; the recording is in My files, not sent |
+| G6 | Let it run to the end | Recording saved in My files; report and recording are sent (or queued offline) |
 | G7 | Microphone permission denied | SOS still sends the alert with location |
 
 ### H. Check-in
@@ -177,9 +177,9 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 |---|---------|----------|
 | I1 | Open **Navigate** | Title "Navigate"; a note that the demo area's safety data is invented |
 | I2 | Start from "my location" or search a start place; search a destination | Places found (needs internet) |
-| I3 | **Find walking routes** | 2–3 routes, each with a safety score and plain reasons (lit, busy, police post…) |
+| I3 | **Find walking routes** | 2â€“3 routes, each with a safety score and plain reasons (lit, busy, police postâ€¦) |
 | I4 | Change the leaving time to night | Scores change; reasons explain why |
-| I5 | Pick a route → **Navigate** | Map with turn-by-turn steps |
+| I5 | Pick a route â†’ **Navigate** | Map with turn-by-turn steps |
 
 ### J. Help
 
@@ -200,7 +200,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | K2 | Tap a starter question | Answer appears |
 | K3 | Type "I forgot my PIN" | Explains the recovery code |
 | K4 | Type "he hit me" | Urgent answer first: SOS, 731, police |
-| K5 | Tap close (✕) | Panel closes; focus returns to the Ask button. (**Esc** is the quick-exit key on a PC: it closes Mela completely, also from here) |
+| K5 | Tap close (âœ•) | Panel closes; focus returns to the Ask button. (**Esc** is the quick-exit key on a PC: it closes Mela completely, also from here) |
 
 ### L. Emergency PIN (empty page)
 
@@ -221,7 +221,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 
 | # | Do this | Expected |
 |---|---------|----------|
-| N1 | Install the app (browser menu → Install / Add to Home screen) | Icon and name "Calculator" |
+| N1 | Install the app (browser menu â†’ Install / Add to Home screen) | Icon and name "Calculator" |
 | N2 | Airplane mode, open the app | Calculator works; Mela opens; files are there |
 | N3 | **(server)** Save a report offline, then go online and open Mela | It sends by itself (status changes to "Sent" when the server is up) |
 
@@ -229,7 +229,7 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 
 | # | Do this | Expected |
 |---|---------|----------|
-| O1 | Phone width (360–430 px), every screen | Nothing runs off the side; buttons easy to tap |
+| O1 | Phone width (360â€“430 px), every screen | Nothing runs off the side; buttons easy to tap |
 | O2 | PC width (1280 px+) | Side menu on the left; content not stretched too wide |
 | O3 | Use only the keyboard (Tab, Enter, Esc) | Every button reachable; a visible orange focus ring |
 | O4 | Screen reader (TalkBack / VoiceOver) on Home and Help | Buttons have names; selected filters are read as "pressed" |
@@ -256,8 +256,8 @@ Title:     short, e.g. "Check-in: Extend shows wrong end time"
 Checklist: H5
 Device:    Android, Chrome (or PC width 1280)
 Language:  English
-Steps:     1. … 2. … 3. …
-Expected:  …
-What happened: …
+Steps:     1. â€¦ 2. â€¦ 3. â€¦
+Expected:  â€¦
+What happened: â€¦
 Screenshot: (fictional data only)
 ```

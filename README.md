@@ -48,22 +48,22 @@ New to the team? Read this file, run the app, then go through **one** section of
 - Everything is encrypted on the phone with her PIN (AES-GCM, Web Crypto). Nothing is readable without it.
 - At setup she chooses a **PIN**, an **emergency PIN** (opens an empty page and silently sends an alert)
   and gets a **16-digit recovery code** (sets a new PIN without losing files).
-- Mela closes in one second: the ✕ button, the Back button, shaking the phone, or turning the screen off.
+- Mela closes in one second: the âœ• button, the Back button, shaking the phone, or turning the screen off.
 - It also locks after 1 minute untouched, and asks for the PIN again every 3 minutes (30 seconds to answer).
-- Every 5 wrong PINs → a wait that grows: 5, 5, 15, 30, then 60 minutes. The right PIN resets it. The emergency PIN always works.
+- Every 5 wrong PINs â†’ a wait that grows: 5, 5, 15, 30, then 60 minutes. The right PIN resets it. The emergency PIN always works.
 
 **Main features** (tabs: Home, Report, Navigate, Check-in, Help)
 
 | Tab / button | What she can do |
 |--------------|-----------------|
-| **Home** | Save evidence (photo, video, voice, note, or from the gallery). Each file gets the time, place and a SHA-256 seal. **SOS**: hold 3 s → back to the calculator, sends a silent alert with her location to police and EWLA, records 3 minutes of sound and sends a report (the recording stays on the phone until file upload is built) |
+| **Home** | Save evidence (photo, video, voice, note, or from the gallery). Each file gets the time, place and a SHA-256 seal. **SOS**: hold 3 s â†’ back to the calculator, sends a silent alert with her location to police and EWLA, records 3 minutes of sound and sends a report (the recording is uploaded with the report when the server is available) |
 | **My files** (on Home) | See, open and delete saved evidence (PIN needed) |
 | **Report** | Choose EWLA and optionally police (a separate confirmation is required for police), then send a description and selected evidence. Uploads are hash-checked; an encrypted copy remains in the phone vault. Optional safe-contact details can be added after sending. *My reports* shows the status and case code. |
 | **Check-in** | Tell Mela where she is going (a taxi/ride, or a place/person) and for how long. If she doesn't check in on time, her contacts and the police get an SMS with her last place |
 | **Navigate** | Compare walking routes and see which is safer at that time, and why. Turn-by-turn directions (demo area; safety data is invented) |
 | **Help** | **731** (call without speaking, coming soon), GBV line 7711, EWLA, police 991, her contacts. "Where to get help": real nearby hospitals, health centres and police stations with distance and phone, and what to do in the first 72 hours |
-| **Ask (guide)** | A small on-phone guide that answers "how do I…?" questions. Prototype; a teammate owns it |
-| **Settings** | Language (English, አማርኛ, Afaan Oromoo, ትግርኛ), location on/off, new recovery code |
+| **Ask (guide)** | A small on-phone guide that answers "how do Iâ€¦?" questions. Prototype; a teammate owns it |
+| **Settings** | Language (English, áŠ áˆ›áˆ­áŠ›, Afaan Oromoo, á‰µáŒáˆ­áŠ›), location on/off, new recovery code |
 
 ---
 
@@ -87,12 +87,12 @@ npm run dev:phone
 ```
 
 Open the **Network** address it prints, starting with **https://** (for example `https://192.168.x.x:5173`).
-The phone warns "connection is not private" because it is our own test certificate: tap **Advanced → Proceed**.
+The phone warns "connection is not private" because it is our own test certificate: tap **Advanced â†’ Proceed**.
 HTTPS is required on phones for PIN encryption, camera and microphone.
 
 ### Developer helpers (only in `npm run dev`)
 
-Open the browser console (F12 → Console):
+Open the browser console (F12 â†’ Console):
 
 | Command | Does |
 |---------|------|
@@ -150,11 +150,11 @@ netlify.toml           How Netlify builds and serves the live app
 
 ---
 
-## Front end ↔ back end
+## Front end â†” back end
 
 - The app calls the server at **`/api/...`** (same address as the app). In development, Vite forwards
   `/api` to **http://localhost:8000** (`frontend/vite.config.js`). On Netlify, add the proxy in
-  `netlify.toml` once the server is online (see [docs/BACKEND.md §6.1](docs/BACKEND.md#61-connect-the-live-site-netlify)).
+  `netlify.toml` once the server is online (see [docs/BACKEND.md Â§6.1](docs/BACKEND.md#61-connect-the-live-site-netlify)).
 - Nothing is lost when the server doesn't answer 2xx; the phone keeps it and tries again. So the server
   must accept the same request twice.
   - Alerts, trip changes and cancels go through the **offline queue** (`frontend/src/lib/outbox.js`):
@@ -165,7 +165,7 @@ netlify.toml           How Netlify builds and serves the live app
 - The app calls: `POST /api/alerts`, `/api/alerts/cancel`, `/api/reports`,
   `/api/reports/{id}/contact`, `/api/reports/{id}/files/{itemId}`, `/api/trips`,
   `/api/trips/{id}/extend|location|cancel`.
-  Exact bodies and answers: [docs/BACKEND.md §3](docs/BACKEND.md#3-endpoints-the-front-end-already-calls).
+  Exact bodies and answers: [docs/BACKEND.md Â§3](docs/BACKEND.md#3-endpoints-the-front-end-already-calls).
 
 ---
 
@@ -195,6 +195,6 @@ If a deploy fails, open the deploy log in Netlify; nothing needs to be set in th
 
 - One branch per person, small pull requests into `main`.
 - Before pushing: `npm test` and `npm run build` must pass, and check your screen on a phone-sized window.
-- Commit messages: `feat(area): …`, `fix(area): …`, `docs: …`.
+- Commit messages: `feat(area): â€¦`, `fix(area): â€¦`, `docs: â€¦`.
 - Never commit `.env` or real phone numbers, passwords or keys.
 - A senior review helper is in `.claude/agents/senior-dev-reviewer.md` for those using Claude Code.

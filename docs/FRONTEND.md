@@ -31,7 +31,7 @@ walk safer routes and set a Check-in timer.
 | **Open later** | Hold `+` for 1 second (or tap `+` three times quickly), type the PIN, press `=`. |
 | **Emergency PIN** | Opens an empty Mela that looks real, and sends a silent alert (`/api/alerts`). |
 | **Forgot PIN** | Type the 16-digit recovery code on the calculator. She sets a new PIN and keeps all her files. |
-| **Quick exit** | Tap the orange ✕, press Back, or shake the phone. Back to the calculator at once. |
+| **Quick exit** | Tap the orange âœ•, press Back, or shake the phone. Back to the calculator at once. |
 | **Auto lock** | Locks when the screen turns off or she switches apps. Every 3 minutes it asks for the PIN again (the rest of the screen is blurred). |
 | **Wrong PINs** | Every 5 wrong PINs block all tries for a while, longer each time: 5, 5, 15, 30, then 1 hour for every 5 more. The right PIN resets it. The emergency PIN always works, and nothing is ever deleted. The calculator never shows the PIN or says "wrong". |
 
@@ -66,7 +66,7 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
 
 ### Navigate
 - Search where she is and where she is going. The app compares walking routes on a map.
-- In the demo area (Arat Kilo → Piassa), each route gets a **safety score with reasons**
+- In the demo area (Arat Kilo â†’ Piassa), each route gets a **safety score with reasons**
   ("lit street", "near a police post"). Elsewhere it shows walking time only.
 - **Navigate** starts full-screen, turn-by-turn walking directions inside Mela, so there's no
   Google history.
@@ -95,7 +95,7 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
 
 ### Settings (gear button)
 - Language, "add my location to evidence", the quick-exit tip, and making a new recovery code.
-  It has its own ✕ to close.
+  It has its own âœ• to close.
 
 ---
 
@@ -126,7 +126,7 @@ Everything the phone sends goes through `lib/outbox.js`:
 
 1. The message is saved on the phone first.
 2. The app tries to send it now, again every 30 seconds, and again when the internet comes back.
-3. **Server answers 2xx → done, the copy is deleted. Anything else → kept and retried.**
+3. **Server answers 2xx â†’ done, the copy is deleted. Anything else â†’ kept and retried.**
 4. Alerts (SOS, emergency PIN) always go first.
 
 That is why, while the server is not running, you see `ECONNREFUSED ... :8000` in the
@@ -137,7 +137,7 @@ Reports use the same idea in `lib/reports.js` (they show "waiting for internet")
 
 ## 7. What the server must answer (the back-end work)
 
-All requests are `POST` with JSON. The exact fields are in [BACKEND.md §3](BACKEND.md).
+All requests are `POST` with JSON. The exact fields are in [BACKEND.md Â§3](BACKEND.md).
 
 | Endpoint | Sent when | Code |
 |---|---|---|
@@ -157,14 +157,14 @@ Reporting behavior:
 - The report stays pending until metadata and every selected file have been accepted by the server.
   Failed parts retry when Mela is open and online. The encrypted local copy remains in the vault.
 - **Withdraw** currently removes the report from the local list only; it does not delete the server copy.
-- **Places and routes through our own server** instead of OpenStreetMap directly remain future work (BACKEND §3.7).
-- **Places and routes through our own server** instead of OpenStreetMap directly (BACKEND §3.7).
+- **Places and routes through our own server** instead of OpenStreetMap directly remain future work (BACKEND Â§3.7).
+- **Places and routes through our own server** instead of OpenStreetMap directly (BACKEND Â§3.7).
 
 Rule for the back end: answer **2xx only after the data is safely saved**, and accept the
 same message twice without harm, because the phone may resend it.
 
 In development, Vite forwards `/api/...` to `http://localhost:8000` (`vite.config.js`).
-For the live site, see BACKEND §6.1.
+For the live site, see BACKEND Â§6.1.
 
 ---
 
@@ -214,7 +214,7 @@ npm test           # 37 tests: calculator, PIN, crypto, guide, route score
 npm run build      # the version that goes to Netlify
 ```
 
-To start fresh in the browser: DevTools → Application → **Clear site data** (this deletes the
+To start fresh in the browser: DevTools â†’ Application â†’ **Clear site data** (this deletes the
 PIN and every saved file on that browser).
 
 More test steps are in [TESTING.md](TESTING.md).
