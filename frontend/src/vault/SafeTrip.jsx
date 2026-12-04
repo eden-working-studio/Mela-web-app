@@ -328,7 +328,8 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
           <p className="hint">{s.timeLeft}</p>
         </div>
       </div>
-      {overdue && <p className="error">{s.overdue}</p>}
+      {/* Only say "being alerted" when the server really has the trip. */}
+      {overdue && <p className="error">{trip.serverOk ? s.overdue : s.overdueNotSent}</p>}
       <p className={trip.serverOk ? 'status ok' : 'status error'}>
         <Icon name={trip.serverOk ? 'shield' : 'wait'} size={18} />
         {/* Online but no answer = Mela's server is not reachable (not "no internet"). */}

@@ -32,7 +32,7 @@ def start_trip(body: TripIn):
     loc = body.location
     details = {k: getattr(body, k) for k in ("plate", "colour", "vehicleType", "place", "person", "note", "lang", "minutes")}
     with connect() as db:
-        insert_once(db, "trips", {
+        is_new = insert_once(db, "trips", {
             "id": body.id, "device_id": body.deviceId, "mode": body.mode,
             "details_json": json.dumps(details, ensure_ascii=False),
             "contacts_json": json.dumps([c.model_dump() for c in body.contacts], ensure_ascii=False),
@@ -41,6 +41,8 @@ def start_trip(body: TripIn):
             "last_lat": loc.lat if loc else None, "last_lng": loc.lng if loc else None,
             "last_at": _utc(body.startedAt) if loc else None,
         })
+    if is_new:  # so you can see it arrive in the terminal; the id and time only, never her details
+        print(f"[Check-in] trip {body.id[:8]} started, alert at {_utc(body.deadlineAt)} UTC", flush=True)
     return {}
 
 
