@@ -196,6 +196,20 @@ She calls 731 (or, for the demo, a normal phone number), says nothing, and the l
 3. saves the recording with the caller's number and time,
 4. creates an **alert + report** to `["police","ewla"]` (like SOS), with the recording attached,
 5. sends an SMS to the police alert number: "Mela 731 silent call from 09xx… at 10:02. Recording in the dashboard."
+6. if she linked her number to her trusted contacts in the app, sends each of them an SMS:
+   "[Name] called Mela 731 at 10:02 and could not speak. She may be in danger. Call her or police 991."
+
+**How the recording reaches people.** Ethiopia has no voice SMS, so the recording is never sent by SMS,
+and never as a link (a basic phone can't open it, and a link can be forwarded to him):
+
+| Who | Gets | Hears the recording |
+|-----|------|---------------------|
+| Police and EWLA | the SMS in step 5 | in the staff dashboard (3.6) |
+| Her trusted contacts | the SMS in step 6 | later: an automatic call that plays the recording (needs a voice-call provider; the SMS Gateway app can't do it) |
+
+Limits: a call carries **no location**, so the SMS says only who called and when. The server sees only
+her number, so her contacts get an SMS only if she linked her number to them in the app beforehand.
+For the demo: steps 1–6 with the test police number; say "the automatic call is next" in the pitch.
 
 How to connect phone calls to the server: the telephony provider (or the demo phone, see 4.2) calls
 your webhook, for example `POST /api/voice/incoming` when the call starts and
