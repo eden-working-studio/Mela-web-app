@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { answer, STARTERS } from '../guide/answers.js';
+import { answer, answerForIntent, STARTER_QUESTIONS } from '../guide/answers.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 
-// "Ask Mela": a guide to using the app (PROTOTYPE). Answers come from a list on this phone;
-// nothing she types is sent anywhere or saved. Closing it clears the chat.
+// The guide uses local, translated help content and does not load a language model.
 export default function Guide({ s, lang, onClose }) {
   const [chat, setChat] = useState([{ from: 'mela', lines: [s.guideHello] }]);
   const [text, setText] = useState('');
@@ -26,9 +25,14 @@ export default function Guide({ s, lang, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const ask = (q) => {
-    if (!q.trim()) return;
-    setChat((c) => [...c, { from: 'her', lines: [q.trim()] }, { from: 'mela', lines: answer(q) }]);
+  const ask = (q, forcedIntent = null) => {
+    const question = q.trim().slice(0, 500);
+    if (!question) return;
+    const lines = forcedIntent ? answerForIntent(forcedIntent, lang) : answer(question, lang);
+    setChat((messages) => [...messages,
+      { from: 'her', lines: [question] },
+      { from: 'mela', lines },
+    ]);
     setText('');
   };
 
@@ -47,7 +51,7 @@ export default function Guide({ s, lang, onClose }) {
 
         <div className="guide-chat" aria-live="polite">
           {chat.map((m, i) => (
-            <div key={i} className={`bubble ${m.from}`}>
+            <div key={m.id ?? i} className={`bubble ${m.from}`}>
               {m.lines.map((l, j) => <p key={j}>{l}</p>)}
             </div>
           ))}
@@ -55,17 +59,17 @@ export default function Guide({ s, lang, onClose }) {
         </div>
 
         <div className="guide-starters" aria-label={s.guideTry}>
-          {STARTERS.map((q) => (
-            <button key={q} type="button" className="starter" onClick={() => ask(q)}>{q}</button>
+          {STARTER_QUESTIONS.map(({ intent, label }) => (
+            <button key={label} type="button" className="starter" onClick={() => ask(s[label], intent)}>{s[label]}</button>
           ))}
         </div>
 
         <form className="guide-ask" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
           <label htmlFor="guide-q" className="visually-hidden">{s.guideAsk}</label>
-          <input id="guide-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={s.guideAsk} autoComplete="off" />
+          <input id="guide-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={s.guideAsk} autoComplete="off" maxLength={500} />
           <button type="submit" className="guide-send" aria-label={s.guideSend} disabled={!text.trim()}><Icon name="send" size={20} /></button>
         </form>
-        <p className="guide-note">{lang === 'en' ? s.guideNote : `${s.guideNote} ${s.guideEnglish}`}</p>
+        <p className="guide-note">{s.guideNote}</p>
       </div>
     </div>,
     document.body,

@@ -62,7 +62,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 | **Check-in** | Tell Mela where she is going (a taxi/ride, or a place/person) and for how long. If she doesn't check in on time, her contacts and the police get an SMS with her last place |
 | **Navigate** | Compare walking routes and see which is safer at that time, and why. Turn-by-turn directions (demo area; safety data is invented) |
 | **Help** | **731** (call without speaking, coming soon), GBV line 7711, EWLA, police 991, her contacts. "Where to get help": real nearby hospitals, health centres and police stations with distance and phone, and what to do in the first 72 hours |
-| **Ask (guide)** | A small on-phone guide that answers "how do I…?" questions. Prototype; a teammate owns it |
+| **Ask (guide)** | Offline multilingual guide; no model download, network request, or enable step. It matches questions against built-in Mela topics and provides curated answers in English, Amharic, Afaan Oromoo, and Tigrinya. It is not generative AI and only covers documented Mela help. The three non-English answer drafts need fluent-speaker review before release. |
 | **Settings** | Language (English, አማርኛ, Afaan Oromoo, ትግርኛ), location on/off, new recovery code |
 
 ---
