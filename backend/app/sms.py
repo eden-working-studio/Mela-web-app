@@ -19,16 +19,29 @@ class DailyLimitReached(RuntimeError):
     """SMS_DAILY_LIMIT reached: the public demo link can't be used to spend all the airtime."""
 
 
+def _check_limit() -> None:
+    """Refuse if today's limit is reached (SMS_DAILY_LIMIT, 0 = none)."""
+    if sms_left_today() == 0:
+        raise DailyLimitReached(f"SMS_DAILY_LIMIT ({settings.sms_daily_limit}) reached for today")
+
+
 def _count_one() -> None:
-    """Count one SMS for today, or refuse if today's limit is reached (SMS_DAILY_LIMIT, 0 = none)."""
+    """Count one SMS that really went out (a failed try costs no airtime, so it doesn't count)."""
     if not settings.sms_daily_limit:
         return
     day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with connect() as db:
-        row = db.execute("SELECT sent FROM sms_count WHERE day = ?", (day,)).fetchone()
-        if row and row["sent"] >= settings.sms_daily_limit:
-            raise DailyLimitReached(f"SMS_DAILY_LIMIT ({settings.sms_daily_limit}) reached for {day}")
         db.execute("INSERT INTO sms_count (day, sent) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET sent = sent + 1", (day,))
+
+def sms_left_today() -> int | None:
+    """How many SMS can still go out today (SMS_DAILY_LIMIT), or None if there is no limit."""
+    if not settings.sms_daily_limit:
+        return None
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with connect() as db:
+        row = db.execute("SELECT sent FROM sms_count WHERE day = ?", (day,)).fetchone()
+    return max(0, settings.sms_daily_limit - (row["sent"] if row else 0))
+
 
 sent: list[dict] = []  # console mode only: what would have been sent (tests check this)
 
@@ -55,7 +68,7 @@ def send_sms(phone: str, text: str) -> bool:
     if settings.sms_mode == "gateway":
         if not settings.sms_gateway_url:
             raise RuntimeError("SMS_MODE=gateway but SMS_GATEWAY_URL is empty (backend/.env)")
-        _count_one()
+        _check_limit()
         body = {"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]}
         if settings.sms_gateway_sim:
             body["simNumber"] = int(settings.sms_gateway_sim)  # dual-SIM phone: send with this SIM
@@ -66,6 +79,7 @@ def send_sms(phone: str, text: str) -> bool:
             timeout=15,
         )
         res.raise_for_status()  # not 2xx → error → the Check-in alert is retried 30 s later
+        _count_one()
         print("[SMS gateway] sent 1 SMS", flush=True)  # never the number or the text
         return True
     raise ValueError(f"Unknown SMS_MODE: {settings.sms_mode!r} (use console or gateway)")

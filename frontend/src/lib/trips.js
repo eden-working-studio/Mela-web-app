@@ -45,7 +45,12 @@ export async function syncTrip(key, trip) {
     try {
       const { serverOk, ...body } = trip;
       await postJson('/api/trips', { ...body, deviceId: await deviceId() });
-    } catch {
+    } catch (e) {
+      if (e.message === 'HTTP 429') {
+        // Demo site: today's SMS limit can't cover the alert. Don't keep a timer that can never send.
+        await saveTrip(key, null);
+        throw Object.assign(new Error('sms_limit'), { code: 'sms_limit' });
+      }
       return trip; // still offline: the screen shows "not protected yet" and retries
     }
     // Saved on the server. Re-read: she may have extended or ended it while we waited.
