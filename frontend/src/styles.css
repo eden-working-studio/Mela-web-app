@@ -1411,3 +1411,34 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .judge-sheet { max-width: 460px; text-align: left; background: rgba(255, 250, 243, 0.96); }
 .judge-sheet p { margin: 8px 0; }
 .judge-steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; }
+
+/* ---------- First-time intro (vault/Intro.jsx): tibeb bands weave in and light the flame ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 50; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 45%, #3a2414 0%, #1c1b1a 70%);
+  color: var(--glow);
+  animation: intro-out 0.5s ease-in 3.8s forwards;
+}
+.intro-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-band {
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: intro-draw 1.3s cubic-bezier(0.6, 0, 0.2, 1) forwards, intro-dim 0.8s ease forwards;
+}
+.intro-glow { transform-origin: 180px 300px; transform: scale(0); animation: intro-glow 2.2s ease-out 1.5s forwards; }
+.intro-flame { transform-origin: 180px 330px; transform: scale(0); animation: intro-flame 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) 1.5s forwards; }
+.intro-name { position: absolute; left: 0; right: 0; top: 61%; text-align: center; }
+.intro-name p { margin: 0; opacity: 0; animation: intro-rise 0.7s ease-out forwards; }
+.intro-word { font-size: 44px; font-weight: 700; letter-spacing: 0.02em; color: #fff; animation-delay: 2.2s !important; }
+.intro-ethiopic { font-size: 22px; color: #f2c230; animation-delay: 2.45s !important; }
+.intro-tag { margin-top: 14px !important; font-size: 17px; color: var(--glow); animation-delay: 2.8s !important; }
+.intro-skip {
+  position: absolute; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid rgba(255, 241, 222, 0.4); background: transparent; color: var(--glow); font-size: 15px;
+}
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-dim { to { opacity: 0.45; } }
+@keyframes intro-glow { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes intro-flame { to { transform: scale(1); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes intro-out { to { opacity: 0; } }

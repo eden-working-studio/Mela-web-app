@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { t, LANGS } from '../i18n/strings.js';
 import { setupPins, validPin } from '../lib/pin.js';
 import { setMeta } from '../lib/db.js';
@@ -7,6 +7,7 @@ import { askMotionPermission } from '../lib/motion.js';
 import Icon from '../ui/Icon.jsx';
 import PinField from '../ui/PinField.jsx';
 import RecoveryCode from '../ui/RecoveryCode.jsx';
+import Intro from './Intro.jsx';
 
 // First-time setup (FR-1.4): language, PIN, emergency (duress) PIN, location consent.
 // The emergency PIN is required: it is her way out if someone forces her to open Mela.
@@ -20,6 +21,8 @@ export default function Setup({ lang, onLang, onKeepAwake, onDone, onCancel }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null); // { key, code } once the PIN is set
+  const [intro, setIntro] = useState(true); // the welcome plays once, before the form
+  const endIntro = useCallback(() => setIntro(false), []);
 
   const typed = (set) => (v) => { set(v); setError(''); };
   const same = pin2.length >= 4 && pin === pin2;
@@ -45,6 +48,8 @@ export default function Setup({ lang, onLang, onKeepAwake, onDone, onCancel }) {
       setBusy(false);
     }
   }
+
+  if (intro) return <Intro s={s} onDone={endIntro} />;
 
   if (done) {
     return (
