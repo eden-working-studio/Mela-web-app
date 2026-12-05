@@ -62,3 +62,22 @@ def test_daily_limit_stops_sending(client, monkeypatch):
     assert sms.send_sms("0911223344", "1") and sms.send_sms("0911223344", "2")
     with pytest.raises(sms.DailyLimitReached):
         sms.send_sms("0911223344", "3")
+
+
+def test_failed_send_does_not_use_the_daily_limit(client, monkeypatch):
+    class Bad:
+        def raise_for_status(self):
+            raise httpx_error
+
+    import httpx
+    httpx_error = httpx.HTTPStatusError("401", request=httpx.Request("POST", "http://x"), response=httpx.Response(401))
+    monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_mode="gateway", sms_gateway_url="http://phone:8080/message",
+                                                 sms_gateway_sim="", sms_daily_limit=2))
+    monkeypatch.setattr(sms.httpx, "post", lambda url, **kw: Bad())
+    from app.db import connect
+    with connect() as db:
+        db.execute("DELETE FROM sms_count")
+    for _ in range(5):
+        with pytest.raises(httpx.HTTPStatusError):
+            sms.send_sms("0911223344", "x")
+    assert sms.sms_left_today() == 2
