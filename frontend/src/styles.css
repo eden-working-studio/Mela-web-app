@@ -1406,3 +1406,8 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .sheet-backdrop.center { place-items: center; }
 .thanks-sheet { text-align: left; }
 .thanks-sheet .thanks { padding: 0; }
+
+/* Demo site only: the note for judges */
+.judge-sheet { max-width: 460px; text-align: left; background: rgba(255, 250, 243, 0.96); }
+.judge-sheet p { margin: 8px 0; }
+.judge-steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; }
