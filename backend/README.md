@@ -70,6 +70,20 @@ The comment at the top of each file says what to build and when it is done.
 Adding a column or table: edit `SCHEMA` in `app/db.py` and say so in your pull request. While coding,
 it is fine to delete `backend/data/mela.db` to start again with empty tables.
 
+## Dagi's guide and nearby-help endpoints
+
+- `POST /api/guide/ask` accepts `{"question":"How do I open Mela?","lang":"en"}` and returns
+  `{"answer":["..."]}`. It matches the curated topics from `frontend/src/guide/answers.js`; danger
+  questions get the emergency guidance first. Questions are not saved or sent to an outside AI.
+  The existing answers are English; Amharic, Afaan Oromoo and Tigrinya requests receive the app's
+  existing language notice until reviewed translations are available.
+- `GET /api/help/nearby?lat=9.01&lng=38.76&lang=en` returns places in the shape used by Help.
+  Coordinates are rounded before being sent to Nominatim. Requests are spaced at least 1.1 seconds
+  apart, and complete lookup results are cached for 10 minutes per rounded area and language.
+- The `partners` table in `app/db.py` holds team-verified locations and returns them before OSM
+  results. It starts empty; add only verified places, using `kind` `hospital`, `health`, `midwife`,
+  or `police`, and coordinates in latitude/longitude columns.
+
 ## Example: an endpoint that accepts duplicates
 
 ```python

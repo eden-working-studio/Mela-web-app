@@ -94,6 +94,17 @@ CREATE TABLE IF NOT EXISTS audit (
     target_id TEXT,
     at        TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS partners (
+    id        TEXT PRIMARY KEY,
+    kind      TEXT NOT NULL CHECK (kind IN ('hospital', 'health', 'midwife', 'police')),
+    name      TEXT NOT NULL,
+    area      TEXT NOT NULL DEFAULT '',
+    subcity   TEXT NOT NULL DEFAULT '',
+    lat       REAL NOT NULL,
+    lng       REAL NOT NULL,
+    phone     TEXT
+);
 """
 
 
