@@ -4,7 +4,7 @@ import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import { POLICE } from '../lib/numbers.js';
 
-const DURATIONS = [30, 60, 120, 180];
+const BASE_DURATIONS = [30, 60, 120, 180];
 const PING_MS = 2 * 60_000;
 const RETRY_MS = 30_000;
 const PHONE_RE = /^\+?\d{9,13}$/;
@@ -75,6 +75,8 @@ const CUSTOM_MAX = { minutes: 59, hours: 72, days: 14 };
 // Minutes only for testing: while developing (npm run dev) and on the demo site for judges (VITE_DEMO=1
 // in netlify.toml). A real release builds without VITE_DEMO, so she can't set a 1-minute check-in by mistake.
 const TEST_MINUTES = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1';
+// Demo site and dev: a 5-minute button so judges can see the SMS arrive quickly.
+const DURATIONS = TEST_MINUTES ? [5, ...BASE_DURATIONS] : BASE_DURATIONS;
 const UNITS = TEST_MINUTES ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
 const UNIT_MIN = { minutes: 1, hours: 60, days: 24 * 60 };
 
@@ -259,7 +261,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash, me, onMe }) {
             <div className="durations" role="group" aria-label={s.ciWhen}>
               {DURATIONS.map((m) => (
                 <button key={m} type="button" aria-pressed={minutes === m} className={minutes === m ? 'dur on' : 'dur'} onClick={() => setMinutes(m)}>
-                  {{ 30: s.m30, 60: s.h1, 120: s.h2, 180: s.h3 }[m]}
+                  {{ 5: s.m5, 30: s.m30, 60: s.h1, 120: s.h2, 180: s.h3 }[m]}
                 </button>
               ))}
               <button type="button" aria-pressed={minutes === 'custom'} className={minutes === 'custom' ? 'dur on' : 'dur'} onClick={() => setMinutes('custom')}>
