@@ -30,6 +30,16 @@ def _count_one() -> None:
             raise DailyLimitReached(f"SMS_DAILY_LIMIT ({settings.sms_daily_limit}) reached for {day}")
         db.execute("INSERT INTO sms_count (day, sent) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET sent = sent + 1", (day,))
 
+def sms_left_today() -> int | None:
+    """How many SMS can still go out today (SMS_DAILY_LIMIT), or None if there is no limit."""
+    if not settings.sms_daily_limit:
+        return None
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with connect() as db:
+        row = db.execute("SELECT sent FROM sms_count WHERE day = ?", (day,)).fetchone()
+    return max(0, settings.sms_daily_limit - (row["sent"] if row else 0))
+
+
 sent: list[dict] = []  # console mode only: what would have been sent (tests check this)
 
 

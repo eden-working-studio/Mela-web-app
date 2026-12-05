@@ -7,6 +7,7 @@
                                    duress true (emergency PIN) → SMS now.
 The timer that sends the SMS when time runs out is in app/timer.py; the SMS itself in app/checkin.py.
 
+A NEW check-in is refused with 429 "sms_limit" when today's SMS_DAILY_LIMIT can't cover its alert.
 Every answer is 200 {} once saved, also for a duplicate, an unknown trip or a trip that already
 ended: the phone then deletes its copy and stops retrying (BACKEND §2).
 """
@@ -15,8 +16,10 @@ import json
 from fastapi import APIRouter, HTTPException
 
 from app.checkin import send_all_clear, send_trip_alert, to_utc
+from app.config import settings
 from app.db import connect, insert_once, now
 from app.models import TripCancelIn, TripExtendIn, TripIn, TripLocationIn
+from app.sms import sms_left_today
 
 router = APIRouter(prefix="/api/trips", tags=["Check-in (Eden)"])
 
@@ -32,6 +35,16 @@ def _utc(value: str) -> str:
 def start_trip(body: TripIn):
     loc = body.location
     details = {k: getattr(body, k) for k in ("plate", "colour", "vehicleType", "place", "person", "note", "lang", "minutes", "myName", "myPhone")}
+    with connect() as db:
+        known = db.execute("SELECT 1 FROM trips WHERE id = ?", (body.id,)).fetchone()
+    if not known:
+        # Public demo (SMS_DAILY_LIMIT): if today's SMS can't cover this alert, say so now,
+        # instead of starting a timer whose SMS could never go out. The phone tells her (429).
+        phones = [c.phone for c in body.contacts[:5] if c.phone]
+        needed = len(set(phones)) + (1 if settings.police_alert_phone and settings.police_alert_phone not in phones else 0)
+        left = sms_left_today()
+        if left is not None and left < needed:
+            raise HTTPException(status_code=429, detail="sms_limit")
     with connect() as db:
         is_new = insert_once(db, "trips", {
             "id": body.id, "device_id": body.deviceId, "mode": body.mode,

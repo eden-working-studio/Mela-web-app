@@ -157,3 +157,25 @@ def test_emergency_pin_after_the_alert_sends_no_all_clear(client):
     sms.sent.clear()
     client.post("/api/trips/t1/cancel", json={"duress": True})
     assert sms.sent == [] and row("t1")["status"] == "alerted"  # the alert stands
+
+
+def test_new_trip_refused_when_daily_sms_limit_cannot_cover_it(client, monkeypatch):
+    from app.routers import trips as trips_router
+    monkeypatch.setattr(trips_router, "settings", replace(trips_router.settings, police_alert_phone="0911999999"))
+    monkeypatch.setattr(sms, "settings", replace(sms.settings, sms_daily_limit=3))
+    with connect() as db:
+        db.execute("DELETE FROM sms_count")
+        db.execute("INSERT INTO sms_count (day, sent) VALUES (strftime('%Y-%m-%d','now'), 2)")
+    # 1 left, but Hana + the police number need 2: refused, nothing saved.
+    res = client.post("/api/trips", json=trip("lim1"))
+    assert res.status_code == 429 and res.json()["detail"] == "sms_limit"
+    assert row("lim1") is None
+    with connect() as db:
+        db.execute("DELETE FROM sms_count")
+    assert client.post("/api/trips", json=trip("lim1")).status_code == 200
+    # A resend of a trip the server already has is never refused.
+    with connect() as db:
+        db.execute("INSERT INTO sms_count (day, sent) VALUES (strftime('%Y-%m-%d','now'), 3)")
+    assert client.post("/api/trips", json=trip("lim1")).status_code == 200
+    with connect() as db:
+        db.execute("DELETE FROM sms_count")

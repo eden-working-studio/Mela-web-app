@@ -57,7 +57,17 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
           if (duress && !decoy) await tripDuressAlert(trip); // looks like +30; the alert goes out now
           setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30));
         }}
-        onSync={async () => { if (!decoy) { const now = await syncTrip(cryptoKey, trip); setTrip(now ? { ...now } : null); } }}
+        onSync={async () => {
+          if (decoy) return;
+          try {
+            const now = await syncTrip(cryptoKey, trip);
+            setTrip(now ? { ...now } : null);
+          } catch (e) {
+            if (e?.code !== 'sms_limit') throw e;
+            setTrip(null);
+            flash(s.smsLimit);
+          }
+        }}
         onFinish={finish}
       />
     );
@@ -142,6 +152,9 @@ function TripForm({ s, contacts, onContacts, onStart, flash, me, onMe }) {
     try {
       await onMe(mine); // remember for next time
       await onStart({ ...details, ...mine, contacts: selected, minutes: mins });
+    } catch (e) {
+      if (e?.code !== 'sms_limit') throw e;
+      setError(s.smsLimit);
     } finally {
       setStarting(false);
     }
