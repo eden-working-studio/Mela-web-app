@@ -133,9 +133,9 @@ def test_json_body_over_the_limit_is_refused(client, monkeypatch):
     monkeypatch.setattr("app.security.JSON_MAX_BYTES", 100)
     too_big = client.post("/api/alerts", content=b"x" * 101)
     assert too_big.status_code == 413
-    # A file upload uses the larger cap, so the same size still reaches Tsio's route.
+    # A file upload uses the larger cap, so the same size still reaches the report route.
     upload = client.post("/api/reports/r1/files/i1", content=b"x" * 101)
-    assert upload.status_code == 501
+    assert upload.status_code == 404
 
 
 def test_health_is_not_limited(client):

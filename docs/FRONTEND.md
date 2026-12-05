@@ -48,7 +48,7 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
   3. records sound for 3 minutes in the background,
   4. saves the recording encrypted and sends it as a report.
   She can cancel it as a false alarm.
-- **731 silent line**: shown as "Coming soon". It switches on with `SHORT_CODE_LIVE` in `lib/numbers.js`.
+- **731 silent line**: the button says 731 and dials `SHORT_CODE_DIAL` in `lib/numbers.js`. Set `SHORT_CODE_LIVE` to `false` to show "Coming soon" and not dial. Her phone's own dialer shows the SIM, not 731.
 - **Report to EWLA** opens as a glass pop-up, so she can report without leaving Home.
 - **Capture**: photo, voice, video and written note, all recorded inside Mela, so nothing goes
   to the phone's gallery. Voice and video can use a black "dark screen": the phone looks

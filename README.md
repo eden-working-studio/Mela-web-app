@@ -30,7 +30,7 @@ New to the team? Read this file, run the app, then go through **one** section of
 |------|-------|
 | Front end (React web app) | **Done.** Works offline, installable, 4 languages |
 | Back end (FastAPI server) | **Skeleton ready, parts being built.** Start with [backend/README.md](backend/README.md); plan in [docs/BACKEND.md](docs/BACKEND.md). Until a part is built, reports stay "Saved on this phone" and Check-in says it can't reach Mela's server |
-| 731 silent line | Shown as "Coming soon" (not dialled) until it exists: needs a phone line (demo SIM) and later an Ethio telecom short code. Turn it on with `SHORT_CODE_LIVE` in `frontend/src/lib/numbers.js` |
+| 731 silent line | The screen says **731** and the button dials the demo SIM in `SHORT_CODE_DIAL` (`frontend/src/lib/numbers.js`). Her phone's dialer shows that SIM. A real Ethio telecom short code is still later. Set `SHORT_CODE_LIVE` to `false` to show "Coming soon" and not dial. |
 | Partner dashboards (EWLA, police) | To build, with the back end |
 | Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
 

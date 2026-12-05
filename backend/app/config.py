@@ -26,6 +26,7 @@ class Settings:
     sms_daily_limit: int = int(os.getenv("SMS_DAILY_LIMIT", "0") or 0)  # 0 = no limit; a public demo should set one
     police_sms_lang: str = os.getenv("POLICE_SMS_LANG", "am")  # en | am | om | ti: language of the police SMS
     secret_key: str = os.getenv("SECRET_KEY", "")  # security.py must refuse to start staff login without it
+    voice_secret: str = os.getenv("VOICE_SECRET", "")  # voice.py refuses 731 webhooks when this is empty
     db_path: Path = _path("DB_PATH", "data/mela.db")
     files_dir: Path = _path("FILES_DIR", "data/files")
 

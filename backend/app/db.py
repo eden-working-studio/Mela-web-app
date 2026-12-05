@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS items (
     report_id    TEXT NOT NULL REFERENCES reports(id),
     type         TEXT NOT NULL,         -- photo | audio | video | note
     mime         TEXT,
+    note         TEXT NOT NULL DEFAULT '', -- captured text evidence; may itself be sensitive
     captured_at  TEXT,
     time_zone    TEXT,
     lat REAL, lng REAL,
@@ -123,6 +124,11 @@ def init_db() -> None:
     with connect() as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(SCHEMA)
+        # Existing local demo databases were created before text evidence had a dedicated column.
+        # SQLite's additive migration keeps those databases usable without deleting any records.
+        item_columns = {row["name"] for row in db.execute("PRAGMA table_info(items)")}
+        if "note" not in item_columns:
+            db.execute("ALTER TABLE items ADD COLUMN note TEXT NOT NULL DEFAULT ''")
 
 
 def insert_once(db: sqlite3.Connection, table: str, row: dict) -> bool:

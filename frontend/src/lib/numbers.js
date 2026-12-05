@@ -2,10 +2,12 @@
 // TODO(team): replace the placeholders before the demo.
 export const POLICE = '991';
 export const GBV_LINE = '7711';
-export const SHORT_CODE = '731'; // TODO: the real short code that answers silently and records
-// false until the 731 line really answers: the app then shows it as "Coming soon" and does not
-// dial it, so in an emergency she never calls a number that does not work. Set to true when live.
-export const SHORT_CODE_LIVE = false;
+export const SHORT_CODE = '731'; // what she sees on every Mela screen
+// Until Ethio telecom connects the real short code, the call goes to this SIM.
+// The screen still says 731. Her phone's own dialer shows this number: a website cannot rename that screen.
+export const SHORT_CODE_DIAL = '0949630199';
+// true: Home and Help dial SHORT_CODE_DIAL. false: show 731 as "Coming soon" and do not dial.
+export const SHORT_CODE_LIVE = true;
 export const EWLA_PHONE = '+251115508394'; // EWLA Legal Aid, as listed on the hackathon page
 
 // Written the way people read and remember it.

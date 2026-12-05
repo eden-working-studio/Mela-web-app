@@ -201,6 +201,20 @@ How to connect phone calls to the server: the telephony provider (or the demo ph
 your webhook, for example `POST /api/voice/incoming` when the call starts and
 `POST /api/voice/recording` when the recording is ready. The exact body depends on the provider you choose.
 
+**Built** (`routers/voice.py`). The server does not pick up the phone. The demo phone records for
+3 minutes, then calls these two routes. Both refuse to run unless the header `X-Voice-Secret`
+matches `VOICE_SECRET` in `backend/.env`. An empty secret answers **503**.
+
+| Request | Body | Result |
+|---------|------|--------|
+| `POST /api/voice/incoming` | JSON `{"id", "caller", "at"}` | One `calls` row. The same id twice changes nothing. No SMS. |
+| `POST /api/voice/recording?callId=` | Raw audio bytes. The path stays exactly this, so the 32 MB cap applies. | One alert (`source` `line731`), one report to `["police","ewla"]` with the recording attached, and one SMS. The same bytes again are still one SMS. |
+
+`caller` is digits, optional leading `+`. There is no location. The SMS is
+`Mela 731 silent call from 09… at <at>. Recording in the dashboard.` A recording that arrives
+before its call answers **404**, so the phone keeps it and retries. A different recording for a
+call that was already saved answers **400** and does not replace the file.
+
 > A real short code like **731** must be approved by **Ethio telecom**. For the hackathon demo, use a
 > normal SIM number and say "731" in the pitch.
 
