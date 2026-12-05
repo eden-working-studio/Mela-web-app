@@ -116,8 +116,8 @@ export default function App() {
       return true;
     }
     const res = await checkPin(pin);
-    if (res.mode === 'wrong') devLog('Wrong PIN. (5 wrong PINs lock the hidden entry for 5 minutes.)');
-    if (res.mode === 'locked') devLog('Locked for 5 minutes after 5 wrong PINs. To reset: clear site data for this address.');
+    if (res.mode === 'wrong') devLog('Wrong PIN. (In the real app, 5 wrong PINs block the hidden entry: 5, 5, 15, 30, then 60 minutes.)');
+    if (res.mode === 'locked') devLog('Blocked after too many wrong PINs. To reset: clear site data for this address.');
     if (res.mode === 'vault') {
       setKey(res.key);
       openPrivate('vault');

@@ -6,14 +6,16 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Demo for judges: Check-in also offers Minutes, so they can see the SMS in 1-2 minutes. Remove for a real release.
+  VITE_DEMO = "1"
 
-# Back end: when the server is online, remove the # below and put its address
+# Back end: every /api/... call from the app is passed on to our server on Render
 # (see docs/BACKEND.md §6.1). Keep this block ABOVE the "/*" rule.
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://YOUR-SERVER.example.com/api/:splat"
-#   status = 200
-#   force = true
+[[redirects]]
+  from = "/api/*"
+  to = "https://mela-api-9qou.onrender.com/api/:splat"
+  status = 200
+  force = true
 
 # Any page opens the app (it has no other pages).
 [[redirects]]

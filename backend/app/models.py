@@ -96,6 +96,8 @@ class TripIn(Body):
     deadlineAt: str
     location: Optional[Location] = None
     lang: Literal["en", "am", "om", "ti"] = "en"  # language of the SMS
+    myName: Optional[str] = ""  # optional: the name her contacts know her by (SMS only; cut to 40 letters)
+    myPhone: Optional[str] = ""  # optional: her number, so they can call her (cut to 20)
     deviceId: Optional[str] = None
 
 

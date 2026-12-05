@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getContacts, saveContacts, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip } from '../lib/trips.js';
+import { getContacts, saveContacts, getMe, saveMe, getTrip, startTrip, syncTrip, extendTrip, pingLocation, endTrip, tripDuressAlert } from '../lib/trips.js';
 import { checkPin } from '../lib/pin.js';
 import Icon from '../ui/Icon.jsx';
 import { POLICE } from '../lib/numbers.js';
@@ -19,11 +19,13 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
   // Emergency-PIN Mela: the trip lives in memory only, but must survive a tab switch like a real one.
   const setTrip = (t) => { if (decoy) decoyTrip = t; setTripState(t); };
   const [contacts, setContacts] = useState([]);
+  const [me, setMe] = useState({ myName: '', myPhone: '' }); // optional, for the SMS only
 
   useEffect(() => {
     if (!cryptoKey) return;
     getTrip(cryptoKey).then(setTrip);
     getContacts(cryptoKey).then(setContacts);
+    getMe(cryptoKey).then(setMe);
   }, [cryptoKey]);
 
   async function updateContacts(list) {
@@ -39,10 +41,11 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
     setTrip(await startTrip(cryptoKey, details, lang));
   }
 
-  async function finish(mode) {
+  // late = after the alert went out: her PIN makes the server send an all-clear SMS.
+  async function finish(mode, late = false) {
     if (!decoy) await endTrip(cryptoKey, trip, { duress: mode === 'duress' });
     setTrip(null);
-    flash(s.tripEnded); // the duress PIN shows exactly the same message
+    flash(late ? s.allClearSent : s.tripEnded); // the emergency PIN shows exactly the same message
   }
 
   if (trip) {
@@ -50,19 +53,32 @@ export default function SafeTrip({ s, lang, cryptoKey, decoy, flash }) {
       <ActiveTrip
         s={s}
         trip={trip}
-        onExtend={async () => setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30))}
+        onExtend={async (duress) => {
+          if (duress && !decoy) await tripDuressAlert(trip); // looks like +30; the alert goes out now
+          setTrip(decoy ? { ...trip, deadlineAt: new Date(new Date(trip.deadlineAt).getTime() + 30 * 60_000).toISOString() } : await extendTrip(cryptoKey, trip, 30));
+        }}
         onSync={async () => { if (!decoy) { const now = await syncTrip(cryptoKey, trip); setTrip(now ? { ...now } : null); } }}
         onFinish={finish}
       />
     );
   }
-  return <TripForm s={s} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash} />;
+  return (
+    <TripForm
+      s={s} contacts={contacts} onContacts={updateContacts} onStart={start} flash={flash}
+      me={me} onMe={async (m) => { setMe(m); if (cryptoKey) await saveMe(cryptoKey, m); }}
+    />
+  );
 }
 
 // Custom time: up to 3 days in hours, or up to 14 days (a long trip, a stay somewhere).
-const CUSTOM_MAX = { hours: 72, days: 14 };
+const CUSTOM_MAX = { minutes: 59, hours: 72, days: 14 };
+// Minutes only for testing: while developing (npm run dev) and on the demo site for judges (VITE_DEMO=1
+// in netlify.toml). A real release builds without VITE_DEMO, so she can't set a 1-minute check-in by mistake.
+const TEST_MINUTES = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1';
+const UNITS = TEST_MINUTES ? ['minutes', 'hours', 'days'] : ['hours', 'days'];
+const UNIT_MIN = { minutes: 1, hours: 60, days: 24 * 60 };
 
-function TripForm({ s, contacts, onContacts, onStart, flash }) {
+function TripForm({ s, contacts, onContacts, onStart, flash, me, onMe }) {
   const [mode, setMode] = useState('car');
   const [f, setF] = useState({ plate: '', colour: '', vehicleType: 'vtTaxi', place: '', person: '', note: '' });
   const [chosen, setChosen] = useState(() => contacts.map((c) => c.phone)); // contact phones
@@ -106,11 +122,14 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
       if (!selected.some((c) => c.phone === added.phone)) selected = [...selected, added];
     }
     if (selected.length === 0) return setError(s.needContact);
+    const myPhone = cleanPhone(me.myPhone || '');
+    if (myPhone && !PHONE_RE.test(myPhone)) return setError(s.checkPhone);
+    const mine = { myName: (me.myName || '').trim(), myPhone };
     let mins = minutes;
     if (minutes === 'custom') {
       const n = Number(customN);
       if (!Number.isInteger(n) || n < 1 || n > CUSTOM_MAX[customUnit]) return setError(s.needCustom);
-      mins = n * (customUnit === 'days' ? 24 * 60 : 60);
+      mins = n * UNIT_MIN[customUnit];
     }
     setError('');
     const details = mode === 'car'
@@ -119,7 +138,8 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
     if (starting) return undefined;
     setStarting(true);
     try {
-      await onStart({ ...details, contacts: selected, minutes: mins });
+      await onMe(mine); // remember for next time
+      await onStart({ ...details, ...mine, contacts: selected, minutes: mins });
     } finally {
       setStarting(false);
     }
@@ -224,6 +244,16 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
             )}
           </fieldset>
 
+          {/* Optional: so her contacts know the SMS is about her. Empty = the SMS stays unnamed. */}
+          <fieldset className="card">
+            <legend className="ci-legend"><Icon name="user" size={20} /> {s.ciMe}</legend>
+            <p className="hint">{s.myHint}</p>
+            <div className="two">
+              <label htmlFor="myname">{s.myName}<input id="myname" autoComplete="off" maxLength={40} value={me.myName} onChange={(e) => onMe({ ...me, myName: e.target.value })} /></label>
+              <label htmlFor="myphone">{s.myPhone}<input id="myphone" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={me.myPhone} onChange={(e) => onMe({ ...me, myPhone: e.target.value })} /></label>
+            </div>
+          </fieldset>
+
           <fieldset className="card">
             <legend className="ci-legend"><Icon name="clock" size={20} /> {s.ciWhen}</legend>
             <div className="durations" role="group" aria-label={s.ciWhen}>
@@ -249,7 +279,7 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
                   autoFocus
                 />
                 <div className="segmented" role="group">
-                  {[['hours', s.hoursUnit], ['days', s.daysUnit]].map(([u, label]) => (
+                  {UNITS.map((u) => [u, s[`${u}Unit`]]).map(([u, label]) => (
                     <button key={u} type="button" aria-pressed={customUnit === u} className={customUnit === u ? 'on' : ''} onClick={() => setCustomUnit(u)}>{label}</button>
                   ))}
                 </div>
@@ -267,7 +297,8 @@ function TripForm({ s, contacts, onContacts, onStart, flash }) {
 
 function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
   const [now, setNow] = useState(Date.now());
-  const [askPin, setAskPin] = useState(false);
+  const [askPin, setAskPin] = useState(null); // null | 'end' | 'extend': both need her PIN
+
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
 
@@ -290,6 +321,9 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
   const total = Math.max(1, end - new Date(trip.startedAt ?? Date.now()).getTime());
   const left = end - now;
   const overdue = left <= 0;
+  // Time ran out and the server had the trip: the alert went out. Then the only action is "I'm safe now".
+  const alerted = overdue && trip.serverOk;
+  const endTime = new Date(trip.deadlineAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const hh = Math.floor(Math.max(left, 0) / 3_600_000);
   const mm = String(Math.floor((Math.max(left, 0) % 3_600_000) / 60_000)).padStart(2, '0');
   const ss = String(Math.floor((Math.max(left, 0) % 60_000) / 1000)).padStart(2, '0');
@@ -299,8 +333,13 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
     e.preventDefault();
     const res = await checkPin(pin);
     setPin('');
-    if (res.mode === 'vault') return onFinish('normal');
-    if (res.mode === 'duress') return onFinish('duress'); // looks the same; server alerts at once
+    const extend = askPin === 'extend';
+    if (res.mode === 'vault' || res.mode === 'duress') {
+      setAskPin(null);
+      setError('');
+      // Emergency PIN looks exactly the same on screen; the server alerts at once.
+      return extend ? onExtend(res.mode === 'duress') : onFinish(res.mode === 'duress' ? 'duress' : 'normal', alerted);
+    }
     setError(s.wrongPin);
     return undefined;
   }
@@ -316,7 +355,8 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
           <p className="hint">{s.timeLeft}</p>
         </div>
       </div>
-      {overdue && <p className="error">{s.overdue}</p>}
+      {/* Only say "being alerted" when the server really has the trip. */}
+      {overdue && <p className="error">{alerted ? s.alertSentAt.replace('{time}', endTime) : s.overdueNotSent}</p>}
       <p className={trip.serverOk ? 'status ok' : 'status error'}>
         <Icon name={trip.serverOk ? 'shield' : 'wait'} size={18} />
         {/* Online but no answer = Mela's server is not reachable (not "no internet"). */}
@@ -338,19 +378,20 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
       {askPin ? (
         <form className="form" onSubmit={confirmPin}>
           <label htmlFor="endpin">
-            {s.enterPinToEnd}
+            {askPin === 'extend' ? s.enterPinToExtend : s.enterPinToEnd}
             <input id="endpin" className="pin-input" type="text" autoCorrect="off" autoCapitalize="off" spellCheck={false} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="row">
-            <button type="button" onClick={() => { setAskPin(false); setError(''); }}>{s.cancel}</button>
-            <button type="submit" className="primary">{s.imSafe}</button>
+            <button type="button" onClick={() => { setAskPin(null); setError(''); }}>{s.cancel}</button>
+            <button type="submit" className="primary">{askPin === 'extend' ? s.addTime : alerted ? s.imSafeTell : s.imSafe}</button>
           </div>
         </form>
       ) : (
         <div className="row">
-          <button type="button" onClick={onExtend}>{s.addTime}</button>
-          <button type="button" className="primary" onClick={() => setAskPin(true)}>{s.imSafe}</button>
+          {/* +30 needs the PIN too: otherwise anyone holding her phone could keep pushing the alert back. */}
+          {!alerted && <button type="button" onClick={() => setAskPin('extend')}>{s.addTime}</button>}
+          <button type="button" className="primary" onClick={() => setAskPin('end')}>{alerted ? s.imSafeTell : s.imSafe}</button>
         </div>
       )}
     </section>
@@ -360,10 +401,22 @@ function ActiveTrip({ s, trip, onExtend, onSync, onFinish }) {
 // The SMS Mela's server sends if she does not check in in time (shown to her as a preview).
 // It never names her: her contacts know who she is, and anyone else reading it learns little.
 function smsText(s, trip) {
-  const time = new Date(trip.deadlineAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // Same text as the server sends (backend/app/checkin.py). Contacts may never have heard of Mela,
+  // so it says who (if she gave a name), asks them to check on her first, and the police only if they worry.
+  const time = new Date(trip.deadlineAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' });
   const details = trip.mode === 'car'
-    ? s.detailsCar.replace('{type}', s[trip.vehicleType] || '').replace('{plate}', trip.plate || '').replace('{colour}', trip.colour ? `, ${trip.colour}` : '')
+    ? s.detailsCar.replace('{type}', s[trip.vehicleType] || s.vtOther).replace('{plate}', (trip.plate || '').trim()).replace('{colour}', trip.colour ? `${s.listSep}${trip.colour}` : '')
     : s.detailsPlace.replace('{place}', trip.place || '').replace('{person}', trip.person ? s.withPerson.replace('{person}', trip.person) : '');
   const where = trip.location ? `osm.org/?mlat=${trip.location.lat.toFixed(5)}&mlon=${trip.location.lng.toFixed(5)}` : s.whereUnknown;
-  return s.smsText.replace('{time}', time).replace('{details}', details).replace('{where}', where).replace('{police}', POLICE);
+  const name = (trip.myName || '').trim().slice(0, 40);
+  const phone = (trip.myPhone || '').trim().slice(0, 20);
+  const anon = name ? '' : 'Anon';
+  return [
+    s[`smsHead${anon}`].replace('{name}', name).replace('{time}', time),
+    s[`smsWas${anon}`].replace('{details}', details),
+    s.smsWhere.replace('{where}', where),
+    s[`smsCall${anon}`].replace('{phone}', phone ? s.smsPhoneOn.replace('{phone}', phone) : ''),
+    s[`smsPoliceIf${anon}`].replace('{police}', POLICE),
+    name ? s.smsTail.replace('{name}', name) : '',
+  ].filter(Boolean).join(' ');
 }

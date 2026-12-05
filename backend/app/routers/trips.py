@@ -1,39 +1,76 @@
 """Check-in.                                  OWNER: Eden          docs/BACKEND.md §3.4
 
-Build:
-- POST /api/trips                  save a new check-in (status 'active', deadline_at).
-- POST /api/trips/{id}/extend      deadline_at += minutes.
-- POST /api/trips/{id}/location    keep her last known place (sent about every 2 minutes).
-- POST /api/trips/{id}/cancel      duress false → stop, no SMS. duress true (emergency PIN) → SMS now.
-The timer that sends the SMS when time runs out is in app/timer.py.
+- POST /api/trips                  save a new check-in (status 'active').
+- POST /api/trips/{id}/extend      set deadline_at to the NEW time sent (absolute: safe to receive twice).
+- POST /api/trips/{id}/location    keep her last known place.
+- POST /api/trips/{id}/cancel      duress false → stop, no SMS (after an alert: an all-clear SMS).
+                                   duress true (emergency PIN) → SMS now.
+The timer that sends the SMS when time runs out is in app/timer.py; the SMS itself in app/checkin.py.
 
-SMS text: copy smsText() in frontend/src/vault/SafeTrip.jsx. Never her name.
-Done when: the app's Check-in no longer says it can't reach Mela's server, and a trip that runs out
-prints the SMS once.
+Every answer is 200 {} once saved, also for a duplicate, an unknown trip or a trip that already
+ended: the phone then deletes its copy and stops retrying (BACKEND §2).
 """
-from fastapi import APIRouter
+import json
 
+from fastapi import APIRouter, HTTPException
+
+from app.checkin import send_all_clear, send_trip_alert, to_utc
+from app.db import connect, insert_once, now
 from app.models import TripCancelIn, TripExtendIn, TripIn, TripLocationIn
-from app.stubs import not_built
 
 router = APIRouter(prefix="/api/trips", tags=["Check-in (Eden)"])
 
 
+def _utc(value: str) -> str:
+    try:
+        return to_utc(value)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="deadlineAt is not a valid time")
+
+
 @router.post("")
 def start_trip(body: TripIn):
-    not_built("Eden")
+    loc = body.location
+    details = {k: getattr(body, k) for k in ("plate", "colour", "vehicleType", "place", "person", "note", "lang", "minutes", "myName", "myPhone")}
+    with connect() as db:
+        is_new = insert_once(db, "trips", {
+            "id": body.id, "device_id": body.deviceId, "mode": body.mode,
+            "details_json": json.dumps(details, ensure_ascii=False),
+            "contacts_json": json.dumps([c.model_dump() for c in body.contacts[:5]], ensure_ascii=False),  # the app allows 5
+            "started_at": _utc(body.startedAt), "deadline_at": _utc(body.deadlineAt),
+            # The start place is the "last known place" until a newer one arrives.
+            "last_lat": loc.lat if loc else None, "last_lng": loc.lng if loc else None,
+            "last_at": _utc(body.startedAt) if loc else None,
+        })
+    if is_new:  # so you can see it arrive in the terminal; the id and time only, never her details
+        print(f"[Check-in] trip {body.id[:8]} started, alert at {_utc(body.deadlineAt)} UTC", flush=True)
+    return {}
 
 
 @router.post("/{trip_id}/extend")
 def extend_trip(trip_id: str, body: TripExtendIn):
-    not_built("Eden")
+    deadline = _utc(body.deadlineAt)
+    with connect() as db:
+        db.execute("UPDATE trips SET deadline_at = ? WHERE id = ? AND status = 'active'", (deadline, trip_id))
+    return {}
 
 
 @router.post("/{trip_id}/location")
 def trip_location(trip_id: str, body: TripLocationIn):
-    not_built("Eden")
+    with connect() as db:
+        db.execute("UPDATE trips SET last_lat = ?, last_lng = ?, last_at = ? WHERE id = ? AND status = 'active'",
+                   (body.location.lat, body.location.lng, now(), trip_id))
+    return {}
 
 
 @router.post("/{trip_id}/cancel")
 def cancel_trip(trip_id: str, body: TripCancelIn):
-    not_built("Eden")
+    with connect() as db:
+        if body.duress:
+            # Emergency PIN: it looks like a normal check-in on her phone, but the alert goes out NOW.
+            send_trip_alert(db, trip_id, body.location.model_dump() if body.location else None)
+        else:
+            db.execute("UPDATE trips SET status = 'cancelled' WHERE id = ? AND status = 'active'", (trip_id,))
+            # Too late: the alert already went out. Her PIN means she is safe: tell the same people.
+            send_all_clear(db, trip_id)
+    return {}

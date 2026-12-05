@@ -1,19 +1,82 @@
 """Sending SMS. Everyone calls send_sms(); only SMS_MODE decides what really happens.
 
 - SMS_MODE=console (default): prints the SMS in the terminal and keeps it in `sent`, for tests.
-- SMS_MODE=gateway: really sends it. Not built yet; the team picks the service (docs/BACKEND.md §4.2).
+- SMS_MODE=gateway: really sends it through "SMS Gateway for Android" (free, open source:
+  github.com/capcom6/android-sms-gateway) running on a phone with an Ethio telecom or Safaricom SIM.
+  The SMS comes from that phone's number. Set SMS_GATEWAY_URL / _USER / _PASSWORD in backend/.env
+  (see docs/BACKEND.md §4.3).
 """
+import re
+from datetime import datetime, timezone
+
+import httpx
+
 from app.config import settings
+from app.db import connect
+
+
+class DailyLimitReached(RuntimeError):
+    """SMS_DAILY_LIMIT reached: the public demo link can't be used to spend all the airtime."""
+
+
+def _count_one() -> None:
+    """Count one SMS for today, or refuse if today's limit is reached (SMS_DAILY_LIMIT, 0 = none)."""
+    if not settings.sms_daily_limit:
+        return
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with connect() as db:
+        row = db.execute("SELECT sent FROM sms_count WHERE day = ?", (day,)).fetchone()
+        if row and row["sent"] >= settings.sms_daily_limit:
+            raise DailyLimitReached(f"SMS_DAILY_LIMIT ({settings.sms_daily_limit}) reached for {day}")
+        db.execute("INSERT INTO sms_count (day, sent) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET sent = sent + 1", (day,))
 
 sent: list[dict] = []  # console mode only: what would have been sent (tests check this)
+
+
+def to_e164(phone: str) -> str:
+    """Ethiopian numbers the way she types them → international: 0911223344 → +251911223344."""
+    p = re.sub(r"[\s\-()]", "", phone)
+    if p.startswith("+"):
+        return p
+    if p.startswith("00"):
+        return "+" + p[2:]
+    if p.startswith("251"):
+        return "+" + p
+    if p.startswith("0"):
+        return "+251" + p[1:]
+    return "+251" + p  # 911223344
 
 
 def send_sms(phone: str, text: str) -> bool:
     if settings.sms_mode == "console":
         sent.append({"phone": phone, "text": text})
-        print(f"[SMS console] to {phone}: {text}")
+        print(f"[SMS console] to {phone}: {text}", flush=True)  # flush: shows at once, even in a log file
         return True
     if settings.sms_mode == "gateway":
-        # TODO(team): the real SMS service. Never log the phone number or the text here.
-        raise NotImplementedError("SMS gateway not chosen yet: see docs/BACKEND.md §4.2")
+        if not settings.sms_gateway_url:
+            raise RuntimeError("SMS_MODE=gateway but SMS_GATEWAY_URL is empty (backend/.env)")
+        _count_one()
+        body = {"textMessage": {"text": text}, "phoneNumbers": [to_e164(phone)]}
+        if settings.sms_gateway_sim:
+            body["simNumber"] = int(settings.sms_gateway_sim)  # dual-SIM phone: send with this SIM
+        res = httpx.post(
+            settings.sms_gateway_url,
+            json=body,
+            auth=(settings.sms_gateway_user, settings.sms_gateway_password),
+            timeout=15,
+        )
+        res.raise_for_status()  # not 2xx → error → the Check-in alert is retried 30 s later
+        print("[SMS gateway] sent 1 SMS", flush=True)  # never the number or the text
+        return True
     raise ValueError(f"Unknown SMS_MODE: {settings.sms_mode!r} (use console or gateway)")
+
+
+if __name__ == "__main__":
+    # Try the setup with one SMS:  .venv/bin/python -m app.sms 0911223344
+    import sys
+
+    number = sys.argv[1] if len(sys.argv) > 1 else ""
+    if not number:
+        sys.exit("Usage: .venv/bin/python -m app.sms <phone number>")
+    send_sms(number, "Mela test: if you can read this, Mela can send SMS.")
+    print(f"Done (SMS_MODE={settings.sms_mode}).")

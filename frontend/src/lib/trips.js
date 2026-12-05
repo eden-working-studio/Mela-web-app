@@ -11,6 +11,9 @@ import { sendDuressAlert } from './alerts.js';
 
 export const getContacts = (key) => getSecure(key, 'contacts', []);
 export const saveContacts = (key, list) => setSecure(key, 'contacts', list);
+// Optional name and phone for the SMS, remembered (encrypted) for her next check-in.
+export const getMe = (key) => getSecure(key, 'me', { myName: '', myPhone: '' });
+export const saveMe = (key, me) => setSecure(key, 'me', me);
 export const getTrip = (key) => getSecure(key, 'trip', null);
 const saveTrip = (key, trip) => setSecure(key, 'trip', trip);
 
@@ -78,6 +81,13 @@ export async function pingLocation(trip) {
   if (!trip.serverOk) return;
   const location = await getLocation(5000);
   if (location) postJson(`/api/trips/${trip.id}/location`, { location }).catch(() => {});
+}
+
+// Emergency PIN typed to ADD time: the phone shows the time added as usual, but the server
+// alerts her contacts and the police NOW (a cancel with duress = alert at once, BACKEND §3.4).
+export async function tripDuressAlert(trip) {
+  send(`/api/trips/${trip.id}/cancel`, { duress: true, location: await getLocation(3000), at: new Date().toISOString() });
+  if (!trip.serverOk) sendDuressAlert('duress_pin'); // the server may not know this trip yet
 }
 
 // duress = true: entered the emergency PIN. Looks like a normal cancel, but the server alerts at once.

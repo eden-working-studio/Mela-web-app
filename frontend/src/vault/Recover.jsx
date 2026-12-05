@@ -22,7 +22,9 @@ export default function Recover({ lang, code, onDone, onCancel }) {
     const res = await resetPinWithCode(code, pin);
     setBusy(false);
     if (res.ok) return onDone(res.key);
-    setError({ code: s.resetBadCode, locked: s.resetLocked, duress: s.resetDuress }[res.why]);
+    // Blocked after too many tries? Say exactly what a wrong code says: someone watching must not
+    // learn that there is a lock or how long it lasts. (Ask Mela explains the wait to her privately.)
+    setError({ code: s.resetBadCode, locked: s.resetBadCode, duress: s.resetDuress }[res.why]);
   }
 
   const typed = (set) => (v) => { set(v); setError(''); };

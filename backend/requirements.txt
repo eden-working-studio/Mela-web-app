@@ -1,8 +1,13 @@
 # Mela server. Install: pip install -r requirements.txt  (Python 3.11 or newer)
-fastapi>=0.115
-uvicorn[standard]>=0.32
-pydantic>=2.11
-python-dotenv>=1.0
-bcrypt>=4.2        # staff passwords (security.py)
-httpx>=0.27        # calls to outside services, and FastAPI's TestClient
-pytest>=8
+# Exact versions: a newer library on the server must not break a working deploy
+# (Dec 2026: a newer FastAPI + opentelemetry-api crashed every request on Render).
+# To upgrade: change a version here, run the tests, then push.
+fastapi==0.165.0
+starlette==1.10.0
+opentelemetry-api==1.45.3
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+bcrypt==5.1.0        # staff passwords (security.py)
+httpx==0.29.0        # calls to outside services, and FastAPI's TestClient
+pytest==9.2.0
